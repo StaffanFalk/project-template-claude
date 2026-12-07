@@ -1,0 +1,63 @@
+# Roadmap – {{NAME}}
+#
+# The single source for what is done, in progress and still to do. The overview page is
+# generated from this file; never edit the generated views by hand. Update it in the same
+# commit as the work an item describes. Anything that should show in the changelog is an
+# item here.
+#
+# Fields per item:
+#   id          unique, kebab-case, never changes (other items refer to it)
+#   nr          unique number, never changes; refer to an item as T-<nr> (a new item takes
+#               the highest nr + 1)
+#   title       short description
+#   kind        feature | decision | idea
+#   area        one of the keys in overview.toml [areas]
+#   status      done | doing | planned | idea | dropped
+#   depends_on  [id, ...]                      (optional)
+#   adr         "0002"                          (optional; ADR that describes or decided it)
+#   options     [text, ...]                     (decisions only: the options weighed)
+#   chosen      text                            (decisions with status done only)
+#   done        "YYYY-MM-DD"                    (required when status is done; drives the
+#                                               changelog)
+#   summary     one plain-language sentence     (optional; shown under "Latest news")
+#   release     1                               (optional; see docs/releases.yaml;
+#                                               no release = not scheduled)
+#   dod         [text, ...]                     (Definition of Done; required for items in the
+#                                               current release. Prefix a line with "[x] "
+#                                               when that check is met)
+#   estimate    6                               (hands-on hours; required for items in the
+#                                               current release)
+#   spent       4.5                             (optional; hours actually spent)
+#   milestone   true                            (optional; a turning point for the project)
+#   note        free text                       (optional)
+
+items:
+  - id: project-setup
+    nr: 1
+    title: Project set up with the project process (docs, overview, CI)
+    summary: The project has its roadmap, releases, users guide and overview page.
+    kind: feature
+    area: platform
+    status: done
+    done: "{{DATE}}"
+    release: 1
+    estimate: 1
+    dod:
+      - "[x] The skeleton is in the repo (project-overview init)."
+      - "[x] uv run project-overview build passes."
+
+  - id: release-1-definition
+    nr: 2
+    title: Release 1 defined - goal, acceptance test, tasks with Definition of Done
+    kind: decision
+    area: docs
+    status: planned
+    release: 1
+    estimate: 2
+    note: >-
+      Agree what release 1 is for (architecture, process and quality assurance in place with
+      a minimum of functionality), write it in docs/releases.yaml and break it into tasks.
+    dod:
+      - docs/releases.yaml has release 1's summary, goal, scope and acceptance test.
+      - Every release 1 task in this file has a Definition of Done and an estimate.
+      - The release's order lists the tasks in priority order.

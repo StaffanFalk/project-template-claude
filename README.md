@@ -1,0 +1,81 @@
+# project-template-claude
+
+A light way to run a hobby-scale software project together with Claude: one source of
+truth in the repo, a generated overview page, and releases whose "done" can be checked.
+First used in the Bellis boat-data project.
+
+It has two parts:
+
+| Part | What it is | How a project gets it |
+|---|---|---|
+| **The skeleton** | `docs/` files with their schema (roadmap, releases, issues, use cases, ADRs, users guide, requirements, pitch), `CLAUDE.md` with the working agreements, `overview.toml`, CI | copied once with `project-overview init` |
+| **The generator** | `project-overview build`: the overview page with the project's status, release board, changelog, issues, decisions and the users guide | a dev dependency; improvements reach every project with one command |
+
+The way of working itself (discuss first, "go", "Klart skepp", releases, DoD) is described
+in `CLAUDE.md` of each new project, and in the Claude skills `project-process` and
+`project-overview-site`.
+
+## Start a new project
+
+```bash
+mkdir svampturen && cd svampturen && git init
+uvx --from git+https://github.com/StaffanFalk/project-template-claude \
+    project-overview init --name Svampturen --repo-url https://github.com/StaffanFalk/svampturen
+uv sync
+uv run project-overview build        # -> build/overview.html
+```
+
+Then, together with Claude:
+
+1. Fill in `CLAUDE.md` (what the project is, architecture) and `overview.toml` (areas, roles).
+2. Do T-2: agree release 1's goal, write it in `docs/releases.yaml`, break it into tasks
+   with a Definition of Done and an estimate in `docs/roadmap.yaml`.
+3. Write `docs/pitch.yaml` for the "About" tab.
+4. Publish `build/overview.html` (Claude publishes it as an artifact at "Klart skepp").
+
+`init` never overwrites: if a file already exists it stops and lists them, so it can also be
+run in an existing repo (move the clashing files aside first).
+
+## Take a newer generator
+
+```bash
+uv lock --upgrade-package project-overview && uv sync
+```
+
+The generator reads only the project's files; nothing in a project needs changing unless the
+release notes below say so.
+
+## What the generator reads
+
+| File | Required | Shown as |
+|---|---|---|
+| `overview.toml` | yes | name, areas, use-case roles, optional sections |
+| `docs/roadmap.yaml` | yes | summary, release board, changelog, board, dependency graph, decisions |
+| `docs/releases.yaml` | yes | releases: summary, goal, acceptance, quality gates, progress |
+| `docs/issues.yaml` | yes | issues with search and filters; open medium/high block a release |
+| `docs/pitch.yaml` | yes | the "About" tab |
+| `docs/users-guide.md` | yes | the "Users guide" tab |
+| `docs/decisions/*.md` | – | ADR timeline (`0000-*` is the template and is skipped) |
+| `docs/usecases.yaml`, `docs/testruns/*.yaml` | – | use cases and test runs |
+| `docs/architecture.md` | – | Mermaid diagrams |
+| a data catalogue, manifests, `pyproject.toml` files | – | if named in `overview.toml` `[sections]` |
+
+The build stops with a clear message on a broken reference: an unknown id or area, a task in
+the current release without a DoD or an estimate, a duplicate number, a missing date.
+
+## Developing this repo
+
+```bash
+uv sync
+uv run pytest && uv run ruff check . && uv run ruff format --check .
+uv run project-overview init /tmp/demo --name Demo && uv run project-overview build --root /tmp/demo
+```
+
+Layout: `src/project_overview/` (`cli.py`, `build.py` the project status, `pitch.py` the About
+tab, `guide.py` the guide tab, `config.py` overview.toml, `assets/` CSS and JS,
+`skeleton/` the files `init` copies; `_github` and `_gitignore` become `.github` and
+`.gitignore`).
+
+## Release notes
+
+- **0.1.0** (2026-12-07) – extracted from Bellis: skeleton, `init` and `build`.

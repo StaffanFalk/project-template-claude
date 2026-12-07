@@ -1,0 +1,24 @@
+# Tooling for the project process (overview page, lint, tests). The app itself may have its
+# own build files elsewhere in the repo; this file is for the Python tools.
+[project]
+name = "{{SLUG}}-tools"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "project-overview @ git+https://github.com/StaffanFalk/project-template-claude",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,56 @@
+# Releases – {{NAME}}
+#
+# A release is a goal, not a date. Roadmap items join a release with `release: <nr>` in
+# docs/roadmap.yaml; anything new goes in no release until it is deliberately pulled in.
+# A release is done when every item in it is done (or moved out on purpose), every quality
+# gate below holds and the acceptance test has passed. Then: git tag v<nr>.0, and status
+# done with the date here.
+#
+# Release 1 puts the architecture, the process and the quality assurance in place with a
+# minimum of functionality; later releases add functionality on top of it.
+#
+# Fields per release:
+#   nr          1, 2, ...
+#   name        short name
+#   summary     a few short sentences: what the release is for (shown first)
+#   goal        what is true when the release is done (one sentence)
+#   status      planned | doing | done
+#   done        "YYYY-MM-DD" (when status is done)
+#   scope       [text, ...]  what is in and out (optional)
+#   requires    [text, ...]  what is needed to use or install it (optional)
+#   acceptance  the test that shows the goal is reached, run for real (text or a list of checks)
+#   order       [T-<nr> or id, ...]  priority order of the release's tasks (a suggestion;
+#               tasks marked Can start can be taken any time). Unlisted tasks come after.
+#   accounts    hours worked outside the release's tasks (each optional):
+#                 architecture  requirements & architecture: use cases, ADRs, release planning
+#                 issues        fixing issues outside a task
+#                 process       process & tooling: the overview, CI, working agreements
+#   note        free text (optional)
+#
+# quality_gates apply to every release; adapt them to the project once, early.
+
+quality_gates:
+  - "Code: tests and lint pass, also in CI on every push."
+  - "Tests: new behaviour in the release comes with tests."
+  - "Issues: no open issue of severity medium or high; each low one is fixed, has a workaround or is accepted on purpose (wontfix with a reason)."
+  - "Deploy: the release installs or deploys cleanly from the repo alone (plus git-ignored secrets), with pinned versions; nothing made by hand."
+  - "Soak: the release runs on its target for some days without crashes or growing resource use."
+  - "Restore: a backup taken by the system has been restored for real and checked."
+  - "Security: no default passwords, secrets only from secret stores, access rights reviewed."
+  - "Docs: CLAUDE.md and the users guide match what is deployed; every available use case passed in a recorded test run of this release."
+  - "Review: before tagging, a fresh review of the release's changes and docs by an agent that did not write them."
+
+releases:
+  - nr: 1
+    name: First release
+    status: doing
+    summary: >-
+      Release 1 puts the architecture, the process and the quality assurance in place, with
+      a minimum of functionality. When that foundation holds, later releases add more.
+    goal: >-
+      To be agreed (T-2): one sentence on what is true when release 1 is done.
+    scope:
+      - "Functionality: to be agreed."
+    acceptance:
+      - "To be agreed: checks that show the goal is reached, run for real."
+    order: [T-2]

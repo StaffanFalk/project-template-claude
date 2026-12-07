@@ -1,0 +1,32 @@
+# Use cases – {{NAME}}
+#
+# What the system lets each role do. Available use cases are the function tests of a
+# release: each test run follows the users guide and records the result in
+# docs/testruns/<YYYY-MM-DD>.yaml (one file per run, kept as history). Planned and idea
+# use cases are the user's view of the roadmap: realized_by names the roadmap items that
+# make them possible.
+#
+# Fields per use case:
+#   id            unique, kebab-case, never changes
+#   nr            unique number, shown and referred to as UC-<nr>; never reused
+#   title         what the person does, from their side ("Find my saved spots on the map")
+#   role          one of the keys in overview.toml [usecases.roles]
+#   status        available | planned | idea
+#   kind          manual | scripted | destructive
+#   guide         heading in docs/users-guide.md that describes it (required if available)
+#   preconditions [text, ...]                            (optional)
+#   expected      how to see that it worked (required if available)
+#   realized_by   [roadmap id, ...]  items that make it possible (required if planned)
+#   note          free text                              (optional)
+#
+# A test run (docs/testruns/YYYY-MM-DD.yaml):
+#   date: "YYYY-MM-DD"
+#   by: who ran it
+#   release: 1
+#   results:
+#     - uc: UC-1
+#       result: pass | fail | blocked | skipped
+#       issues: [I-3]          (optional)
+#       note: free text        (optional)
+
+usecases: []

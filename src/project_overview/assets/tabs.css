@@ -1,0 +1,7 @@
+
+.tabs{display:flex;gap:4px;padding:10px 32px;background:#0e2a3b}
+.tabs a{color:#cfe5ee;text-decoration:none;font:600 14px system-ui,sans-serif;
+padding:6px 14px;border-radius:999px}
+.tabs a[aria-current="page"]{background:#f6f9fa;color:#0e2a3b}
+.tabs a:focus-visible{outline:2px solid #9cc9dc;outline-offset:2px}
+[hidden]{display:none!important}

@@ -1,0 +1,39 @@
+# Pitch – {{NAME}}
+#
+# Copy for the "About {{NAME}}" tab of the generated overview. Write for someone without a
+# technical background. Make no status claims here: each capability points at roadmap
+# items, and its status is computed from docs/roadmap.yaml.
+#
+# Fields (all optional except headline):
+#   headline, lead          the first thing a reader sees
+#   hero_svg                path to a plain SVG illustration, e.g. docs/hero.svg
+#   problems_heading        default "The problem"
+#   problems                [{title, text}]  what is missing or hard today
+#   steps                   [{title, text}]  "How it works", in order
+#   capabilities_heading    default "What {{NAME}} can do"
+#   capabilities            [{title, text, items: [roadmap id, ...]}]
+#   recent_count            how many finished items "Latest news" shows (default 5)
+#   built_on_heading        default "Built on"
+#   built_on                [{name, text}]  the main technologies
+#   note                    a closing line, e.g. that this is a hobby project
+
+headline: "{{NAME}}: one sentence on what it gives the user."
+lead: >-
+  Two or three sentences for someone who has never heard of it: what it does and why.
+
+problems:
+  - title: What is hard today
+    text: One or two sentences.
+
+steps:
+  - title: First step
+    text: One or two sentences.
+
+capabilities:
+  - title: The project is set up
+    text: Roadmap, releases, users guide and this page are in place.
+    items: [project-setup]
+
+built_on: []
+
+note: "{{NAME}} is a hobby project."

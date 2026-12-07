@@ -1,0 +1,17 @@
+
+.guide{max-width:900px}
+.guide h3{font-size:19px;margin-top:40px}.guide h4{font-size:16px;margin-top:26px}
+.guide h5{font-size:15px}
+.guide p,.guide li{max-width:78ch}
+.guide pre{background:var(--surface);box-shadow:0 0 0 1px var(--ring);border-radius:8px;
+padding:10px 14px;overflow-x:auto}
+.guide pre code{font-size:12.5px}
+.guide :not(pre)>code{background:var(--line);padding:1px 5px;border-radius:4px;
+overflow-wrap:anywhere}
+.guide table{background:var(--surface);box-shadow:0 0 0 1px var(--ring);border-radius:10px;
+overflow:hidden;font-size:13.5px;margin:10px 0;display:block;overflow-x:auto}
+.guide th,.guide td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);
+vertical-align:top}
+.guide thead th{color:var(--ink2)}
+.guide em{color:var(--ink2)}
+.guide h3:target,.guide h4:target{outline:2px solid var(--s-doing);outline-offset:4px}

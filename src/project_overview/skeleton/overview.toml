@@ -1,0 +1,28 @@
+# Settings for the generated project overview (project-overview build).
+# The content lives in docs/; this file only holds what differs between projects.
+
+[project]
+name = "{{NAME}}"
+repo_url = "{{REPO_URL}}"   # links from the users guide to files in the repo
+branch = "main"
+
+# Areas a roadmap item or issue belongs to: key = label, in the order they are shown.
+[areas]
+app = "App"
+backend = "Backend"
+platform = "Platform"
+docs = "Docs"
+
+# Roles for docs/usecases.yaml: key = label.
+[usecases.roles]
+user = "User"
+owner = "Owner"
+developer = "Developer"
+
+# Optional extra sections. Leave out what the project does not have.
+[sections]
+# catalogue = "docs/data-catalogue.md"   # Markdown tables: data | name | unit | source | status
+# catalogue_label = "data points"
+# catalogue_name = "Name"               # heading of the catalogue's second column
+# images = "deploy/base/*.yaml"           # list the container images from these manifests
+# packages = "*/*/pyproject.toml"         # list the Python packages from these files

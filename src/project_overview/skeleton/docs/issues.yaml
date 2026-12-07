@@ -1,0 +1,29 @@
+# Known issues – {{NAME}}
+#
+# Bugs, limitations and hardware faults found along the way. Not things to build (those
+# are in roadmap.yaml) but things that are wrong, missing or awkward, so they are not
+# forgotten when they are not fixed at once. Open issues of severity medium or high block
+# a release.
+#
+# Fields per issue:
+#   id          unique, kebab-case, never changes
+#   nr          unique number, shown and referred to as I-<nr>; never reused: a new issue
+#               takes the highest nr in the file + 1
+#   title       short description of the symptom
+#   kind        bug | limitation | hardware
+#   area        one of the keys in overview.toml [areas]
+#   severity    high | medium | low
+#                 high    data lost or wrong, or a safety risk; fix soon
+#                 medium  something important does not work, or only with effort
+#                 low     cosmetic, or a good workaround exists
+#   status      open | investigating | workaround | fixed | wontfix
+#   found       "YYYY-MM-DD"
+#   resolved    "YYYY-MM-DD"       (required when status is fixed or wontfix)
+#   cause       what is behind it, as far as known          (optional)
+#   workaround  how we live with it until it is fixed       (optional)
+#   fix         what fixes it, or fixed it                  (optional)
+#   related     [roadmap or issue id, ...]                  (optional)
+#   spent       hours spent on it outside a task            (optional)
+#   note        free text                                   (optional)
+
+issues: []
