@@ -81,3 +81,5 @@ color:var(--ink-2);font-size:15px;border-top:1px solid var(--rule)}
 .steps{grid-template-columns:1fr 1fr;gap:28px 0}.steps li::after{display:none}
 .cap{grid-template-columns:1fr}.dots-row{grid-template-columns:1fr;gap:6px}
 .pitch section{padding:40px 20px 0}}
+.hero-media{align-self:center}
+.hero-video{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.18)}

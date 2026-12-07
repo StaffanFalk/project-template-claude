@@ -24,6 +24,7 @@ import argparse
 import html
 import json
 import re
+import shutil
 import subprocess
 import tomllib
 from collections import Counter, defaultdict
@@ -1253,6 +1254,8 @@ project-overview</div></header>
 <script type="module">{JS}</script></body></html>"""
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page)
+    for file in overview_pitch.hero_files(ROOT, pitch):
+        shutil.copyfile(file, out.parent / file.name)
     print(
         f"wrote {out} ({len(items)} roadmap items, {len(issues)} issues, {len(ucs)} use cases, "
         f"{len(rows)} catalogue rows, {len(adrs)} ADRs)"

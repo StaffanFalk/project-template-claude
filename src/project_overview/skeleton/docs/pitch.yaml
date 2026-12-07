@@ -7,6 +7,10 @@
 # Fields (all optional except headline):
 #   headline, lead          the first thing a reader sees
 #   hero_svg                path to a plain SVG illustration, e.g. docs/hero.svg
+#   hero_video              path to a short .mp4 or .webm demo, e.g. docs/media/demo.mp4; shown
+#                           instead of hero_svg, muted and looping. The build copies it next to
+#                           the page, so publish it together with overview.html.
+#   hero_video_label        what the video shows, for screen readers (optional)
 #   problems_heading        default "The problem"
 #   problems                [{title, text}]  what is missing or hard today
 #   steps                   [{title, text}]  "How it works", in order

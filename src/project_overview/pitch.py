@@ -50,8 +50,37 @@ def capability_state(cap: dict, by_id: dict[str, dict]) -> tuple[str, str, list[
 # ── Hero picture ─────────────────────────────────────────────────────────────
 
 
+VIDEO_TYPES = {".mp4": "video/mp4", ".webm": "video/webm"}
+
+
+def hero_files(root: Path, pitch: dict) -> list[Path]:
+    """Files the page loads by relative path; the build copies them next to the page."""
+    path = pitch.get("hero_video")
+    if not path:
+        return []
+    file = root / path
+    if file.suffix.lower() not in VIDEO_TYPES:
+        raise SystemExit(f"pitch: hero_video {path} must be an .mp4 or .webm file")
+    if not file.is_file():
+        raise SystemExit(f"pitch: hero_video {path} does not exist")
+    return [file]
+
+
 def hero_picture(root: Path, pitch: dict) -> str:
-    """The project's own illustration (pitch.yaml: hero_svg, a file path), or nothing."""
+    """The project's own video or illustration (pitch.yaml: hero_video or hero_svg), or nothing.
+
+    A video is shown muted and looping, with controls, from a file next to the page.
+    """
+    video = pitch.get("hero_video")
+    if video:
+        file = hero_files(root, pitch)[0]
+        label = esc(pitch.get("hero_video_label", f"Demo of {pitch.get('headline', '')}".strip()))
+        return (
+            f'<div class="hero-media"><video class="hero-video" autoplay muted loop playsinline '
+            f'controls preload="metadata" aria-label="{label}">'
+            f'<source src="{esc(file.name)}" type="{VIDEO_TYPES[file.suffix.lower()]}">'
+            "</video></div>"
+        )
     path = pitch.get("hero_svg")
     if not path:
         return ""

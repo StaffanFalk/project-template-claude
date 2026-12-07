@@ -71,3 +71,23 @@ def test_optional_files_may_be_missing(project: Path) -> None:
     build.build(project, project / "build/overview.html")
     page = (project / "build/overview.html").read_text()
     assert 'href="#usecases"' not in page and 'href="#architecture"' not in page
+
+
+def test_hero_video_is_shown_and_copied(project: Path) -> None:
+    media = project / "docs/media"
+    media.mkdir()
+    (media / "demo.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    pitch = project / "docs/pitch.yaml"
+    pitch.write_text(pitch.read_text() + "hero_video: docs/media/demo.mp4\n")
+    out = project / "build/overview.html"
+    build.build(project, out)
+    page = out.read_text()
+    assert '<source src="demo.mp4" type="video/mp4">' in page
+    assert (project / "build/demo.mp4").is_file()
+
+
+def test_hero_video_must_exist(project: Path) -> None:
+    pitch = project / "docs/pitch.yaml"
+    pitch.write_text(pitch.read_text() + "hero_video: docs/media/missing.mp4\n")
+    with pytest.raises(SystemExit, match="does not exist"):
+        build.build(project, project / "build/overview.html")
