@@ -78,6 +78,9 @@ tab, `guide.py` the guide tab, `config.py` overview.toml, `assets/` CSS and JS,
 
 ## Release notes
 
+- **0.4.0** (2026-12-08) – every release that is not done gets the To do / Doing / Done
+  board in "Releases", a planned one too, so that the next release can be followed while
+  it is prepared. Nothing to change in existing projects.
 - **0.3.0** (2026-12-08) – `screenshots` in `docs/pitch.yaml`: a row of product pictures
   (phone screenshots) under the hero in the "About" tab, each with a caption. The build
   copies them next to `overview.html`, like the video; publish them together. Nothing to

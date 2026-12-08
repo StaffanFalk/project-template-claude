@@ -684,7 +684,14 @@ def section_releases(
         when = f" · done {esc(r['done'])}" if r.get("done") else ""
         status = {"planned": "Planned", "doing": "In progress", "done": "Done"}[r["status"]]
         current = r["status"] == "doing"
+        # Every release not yet done gets a board, a planned one too, so that its order and
+        # tasks can be seen while it is prepared; a done release keeps its short list.
         empty = '<li class="empty">No items yet.</li>'
+        items_block = (
+            release_board(r, members, items)
+            if r["status"] != "done"
+            else f'<ul class="rel-items">{rows or empty}</ul>'
+        )
         progress = (
             progress_block(members, r.get("accounts"))
             if current
@@ -704,7 +711,7 @@ def section_releases(
 {f'<p class="note">{esc(r["note"])}</p>' if r.get("note") else ""}
 </details>
 {blockers if current else ""}
-{release_board(r, members, items) if current else f'<ul class="rel-items">{rows or empty}</ul>'}
+{items_block}
 </div>""")
     unscheduled = sum(
         1 for i in items if "release" not in i and i["status"] in ("planned", "doing", "idea")
@@ -715,9 +722,9 @@ def section_releases(
 quality gates hold and the acceptance test has passed; then it is tagged in git. New ideas
 join no release until they are pulled in: {unscheduled} open items are not scheduled.
 From <code>docs/releases.yaml</code> and the <code>release</code> field in the roadmap.
-On the board, To do is in priority order (the release's <code>order</code>), but it is a
-suggestion: anything marked <b>Can start</b> waits for no other task and can be picked up
-whenever it suits.</p>
+Every release not yet done has a board. To do is in priority order (the release's
+<code>order</code>), but it is a suggestion: anything marked <b>Can start</b> waits for no
+other task and can be picked up whenever it suits.</p>
 {"".join(blocks)}
 <details><summary>Quality gates (every release)</summary>
 <ol class="gates">{gate_list}</ol></details>

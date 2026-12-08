@@ -116,3 +116,35 @@ def test_screenshot_must_be_an_image(project: Path) -> None:
     pitch.write_text(pitch.read_text() + "screenshots:\n  - path: docs/notes.txt\n")
     with pytest.raises(SystemExit, match="must be a .png"):
         build.build(project, project / "build/overview.html")
+
+
+def test_planned_release_has_a_board(project: Path) -> None:
+    releases = project / "docs/releases.yaml"
+    releases.write_text(
+        releases.read_text()
+        + """
+  - nr: 2
+    name: Second release
+    status: planned
+    goal: More.
+    acceptance: ["It works."]
+"""
+    )
+    roadmap = project / "docs/roadmap.yaml"
+    roadmap.write_text(
+        roadmap.read_text()
+        + """
+  - id: later-thing
+    nr: 3
+    title: A later thing
+    kind: feature
+    area: docs
+    status: planned
+    release: 2
+"""
+    )
+    out = project / "build/overview.html"
+    build.build(project, out)
+    release_2 = out.read_text().split('id="release-2"')[1].split('<div class="rel"')[0]
+    assert 'class="rboard"' in release_2
+    assert "A later thing" in release_2 and "To do" in release_2
