@@ -66,6 +66,50 @@ def hero_files(root: Path, pitch: dict) -> list[Path]:
     return [file]
 
 
+IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def screenshot_files(root: Path, pitch: dict) -> list[Path]:
+    """The screenshots (pitch.yaml: screenshots, [{path, caption}]), checked."""
+    files = []
+    for shot in pitch.get("screenshots", []):
+        path = shot.get("path") if isinstance(shot, dict) else None
+        if not path:
+            raise SystemExit("pitch: each screenshot needs a path")
+        file = root / path
+        if file.suffix.lower() not in IMAGE_TYPES:
+            raise SystemExit(f"pitch: screenshot {path} must be a .png, .jpg or .webp file")
+        if not file.is_file():
+            raise SystemExit(f"pitch: screenshot {path} does not exist")
+        files.append(file)
+    names = [f.name for f in files + hero_files(root, pitch)]
+    if len(names) != len(set(names)):
+        raise SystemExit("pitch: the video and screenshots need different file names")
+    return files
+
+
+def media_files(root: Path, pitch: dict) -> list[Path]:
+    """Every file the page loads by relative path; the build copies them next to the page."""
+    return hero_files(root, pitch) + screenshot_files(root, pitch)
+
+
+def screenshots(root: Path, pitch: dict) -> str:
+    """A row of screenshots, each with its caption, or nothing."""
+    files = screenshot_files(root, pitch)
+    if not files:
+        return ""
+    figures = "".join(
+        f'<figure><img src="{esc(f.name)}" alt="{esc(s.get("caption", ""))}" loading="lazy">'
+        f"<figcaption>{esc(s.get('caption', ''))}</figcaption></figure>"
+        for f, s in zip(files, pitch["screenshots"], strict=True)
+    )
+    heading = esc(pitch.get("screenshots_heading", "In the app"))
+    return (
+        f'\n<section class="shots">\n  <h2>{heading}</h2>\n'
+        f'  <div class="shot-row">{figures}</div>\n</section>'
+    )
+
+
 def hero_picture(root: Path, pitch: dict) -> str:
     """The project's own video or illustration (pitch.yaml: hero_video or hero_svg), or nothing.
 
@@ -178,7 +222,8 @@ def section_pitch(
     <p class="lead">{esc(pitch.get("lead", ""))}</p>
   </div>
   {hero_picture(pitch["root"], pitch)}
-</section>"""
+</section>""",
+        screenshots(pitch["root"], pitch),
     ]
     if problems:
         heading = pitch.get("problems_heading", "The problem")

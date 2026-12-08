@@ -1254,7 +1254,7 @@ project-overview</div></header>
 <script type="module">{JS}</script></body></html>"""
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page)
-    for file in overview_pitch.hero_files(ROOT, pitch):
+    for file in overview_pitch.media_files(ROOT, pitch):
         shutil.copyfile(file, out.parent / file.name)
     print(
         f"wrote {out} ({len(items)} roadmap items, {len(issues)} issues, {len(ucs)} use cases, "

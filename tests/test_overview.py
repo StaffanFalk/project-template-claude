@@ -91,3 +91,28 @@ def test_hero_video_must_exist(project: Path) -> None:
     pitch.write_text(pitch.read_text() + "hero_video: docs/media/missing.mp4\n")
     with pytest.raises(SystemExit, match="does not exist"):
         build.build(project, project / "build/overview.html")
+
+
+def test_screenshots_are_shown_and_copied(project: Path) -> None:
+    media = project / "docs/media"
+    media.mkdir()
+    (media / "start.png").write_bytes(b"\x89PNG\r\n")
+    pitch = project / "docs/pitch.yaml"
+    pitch.write_text(
+        pitch.read_text()
+        + "screenshots:\n  - path: docs/media/start.png\n    caption: The start page\n"
+    )
+    out = project / "build/overview.html"
+    build.build(project, out)
+    page = out.read_text()
+    assert '<img src="start.png" alt="The start page"' in page
+    assert "<figcaption>The start page</figcaption>" in page
+    assert (project / "build/start.png").is_file()
+
+
+def test_screenshot_must_be_an_image(project: Path) -> None:
+    (project / "docs/notes.txt").write_text("x")
+    pitch = project / "docs/pitch.yaml"
+    pitch.write_text(pitch.read_text() + "screenshots:\n  - path: docs/notes.txt\n")
+    with pytest.raises(SystemExit, match="must be a .png"):
+        build.build(project, project / "build/overview.html")

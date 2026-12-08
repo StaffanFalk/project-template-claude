@@ -78,6 +78,10 @@ tab, `guide.py` the guide tab, `config.py` overview.toml, `assets/` CSS and JS,
 
 ## Release notes
 
+- **0.3.0** (2026-12-08) – `screenshots` in `docs/pitch.yaml`: a row of product pictures
+  (phone screenshots) under the hero in the "About" tab, each with a caption. The build
+  copies them next to `overview.html`, like the video; publish them together. Nothing to
+  change in existing projects.
 - **0.2.0** (2026-12-07) – `hero_video` in `docs/pitch.yaml`: a short demo video in the
   "About" tab. The build copies the file next to `overview.html`; publish both. Nothing to
   change in existing projects.

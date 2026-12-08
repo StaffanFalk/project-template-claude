@@ -11,6 +11,10 @@
 #                           instead of hero_svg, muted and looping. The build copies it next to
 #                           the page, so publish it together with overview.html.
 #   hero_video_label        what the video shows, for screen readers (optional)
+#   screenshots             [{path, caption}]  pictures of the product, e.g. phone screenshots
+#                           (.png/.jpg/.webp), shown in a row under the hero; copied next to
+#                           the page like the video
+#   screenshots_heading     default "In the app"
 #   problems_heading        default "The problem"
 #   problems                [{title, text}]  what is missing or hard today
 #   steps                   [{title, text}]  "How it works", in order
