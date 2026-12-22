@@ -37,8 +37,11 @@
 #   purpose     one sentence                    (optional; the problem it solves; shown on
 #                                               hover)
 #   description a few lines                     (optional)
-#   waits_for   [question, ...]                 (questions to the owner; required when status
-#                                               is needs-info)
+#   waits_for   [question, ...]                 (what the owner must answer or do; required
+#                                               when status is needs-info; a review task can
+#                                               wait for a test only the owner can make. An
+#                                               open task with waits_for is marked "Waits for
+#                                               you" and shown by the board's filter)
 #   touches     [path, ...]                     (optional; the files it changes)
 #   requires    [tool, ...]                     (optional; e.g. a browser, a CAD program)
 #   suited_for  claude | local                  (optional; local = a local agent can do it)

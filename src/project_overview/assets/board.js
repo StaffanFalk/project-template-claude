@@ -15,7 +15,7 @@
     let shown = 0, inDropped = 0;
     cards.forEach(c => {
       const ok = words.every(w => c.dataset.search.includes(w)) &&
-        (!onlyWaiting || c.dataset.status === "needs-info");
+        (!onlyWaiting || c.hasAttribute("data-waits"));
       // Without a search the old done cards stay hidden, as built.
       c.hidden = active ? !ok : c.hasAttribute("data-old");
       if (active && ok) {

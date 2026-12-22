@@ -167,6 +167,7 @@ EXTRA_TASKS = """
     kind: feature
     area: docs
     status: review
+    waits_for: ["A test on the phone"]
 
   - id: given-up
     nr: 5
@@ -196,6 +197,9 @@ def test_board_has_four_columns_ideas_and_dropped(project: Path) -> None:
         assert f">{label}</span>" in columns
     assert columns.count('class="col"') == 4
     assert "Waits for you" in board and "Which colour?" in board
+    # A review task that waits for the owner is marked and counted too.
+    assert "Only what waits for the owner\n(2)" in board
+    assert 'id="item-under-review" data-status="review" data-waits ' in board
     assert "Find out what the owner wants." in board  # shown on hover and click
     assert "Dropped (1)" in board and "zebras" in board  # folded, but searchable
     assert "Ideas <span" in board and "Some idea" in board

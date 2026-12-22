@@ -336,6 +336,12 @@ def release_order(r: dict, members: list[dict]) -> list[dict]:
     return listed + rest
 
 
+def waits_on_owner(i: dict) -> bool:
+    """An open task with questions or a step for the owner in waits_for: needs-info, or for
+    example a review task that waits for a test only the owner can make."""
+    return bool(i.get("waits_for")) and i["status"] not in ("done", "dropped")
+
+
 def waits_for(i: dict, all_by_id: dict[str, dict]) -> str:
     deps = [all_by_id[d] for d in i.get("depends_on", []) if d in all_by_id]
     if i["status"] == "done":
@@ -345,7 +351,7 @@ def waits_for(i: dict, all_by_id: dict[str, dict]) -> str:
     can_start = not open_deps and i["status"] == "planned"
     asks = (
         f'<span class="asks" title="{esc(" · ".join(i["waits_for"]))}">Waits for you</span>'
-        if i["status"] == "needs-info"
+        if waits_on_owner(i)
         else ""
     )
     ready = '<span class="ready">Can start</span>' if can_start else ""
@@ -817,7 +823,7 @@ def section_board(items: list[dict]) -> str:
         )
     ideas = [i for i in items if i["status"] == "idea"]
     dropped = [i for i in items if i["status"] == "dropped"]
-    waiting = sum(1 for i in items if i["status"] == "needs-info")
+    waiting = sum(1 for i in items if waits_on_owner(i))
     idea_list = (
         f'<h3>{pill("idea")} Ideas <span class="n">{len(ideas)}</span></h3>'
         f'<div class="ideas">{"".join(card(i) for i in ideas)}</div>'
@@ -942,7 +948,8 @@ def card(i: dict, hidden: bool = False) -> str:
     )
     return (
         f'<div class="card" id="item-{esc(i["id"])}" data-status="{i["status"]}" '
-        f'data-search="{esc(search_text(i))}"{" hidden data-old" if hidden else ""}>{head}</div>'
+        f'{"data-waits " if waits_on_owner(i) else ""}data-search="{esc(search_text(i))}"'
+        f"{' hidden data-old' if hidden else ''}>{head}</div>"
     )
 
 

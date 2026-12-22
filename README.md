@@ -79,6 +79,10 @@ tab, `guide.py` the guide tabs, `config.py` overview.toml, `assets/` CSS and JS,
 
 ## Release notes
 
+- **0.6.1** (2026-12-22) – any open task with `waits_for` is marked "Waits for you" and
+  shown by the board's "Only what waits for the owner" filter, not only `needs-info` ones:
+  a `review` task can wait for a test only the owner can make. From Varealla. Nothing to
+  change in existing projects.
 - **0.6.0** (2026-12-22) – a project can have a `docs/developers-guide.md` beside the users
   guide; it gets a tab of its own. A use case names its heading there with `dev_guide`
   (instead of, or as well as, `guide`), and the build checks it. Links within a guide and
