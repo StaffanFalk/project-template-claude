@@ -13,7 +13,9 @@
 #   role          one of the keys in overview.toml [usecases.roles]
 #   status        available | planned | idea
 #   kind          manual | scripted | destructive
-#   guide         heading in docs/users-guide.md that describes it (required if available)
+#   guide         heading in docs/users-guide.md that describes it (required if available,
+#                 unless there is a dev_guide)
+#   dev_guide     heading in docs/developers-guide.md, if the project has one  (optional)
 #   preconditions [text, ...]                            (optional)
 #   expected      how to see that it worked (required if available)
 #   realized_by   [roadmap id, ...]  items that make it possible (required if planned)

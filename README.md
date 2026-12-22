@@ -55,6 +55,7 @@ release notes below say so.
 | `docs/issues.yaml` | yes | issues with search and filters; open medium/high block a release |
 | `docs/pitch.yaml` | yes | the "About" tab |
 | `docs/users-guide.md` | yes | the "Users guide" tab |
+| `docs/developers-guide.md` | – | the "Developers guide" tab |
 | `docs/decisions/*.md` | – | ADR timeline (`0000-*` is the template and is skipped) |
 | `docs/usecases.yaml`, `docs/testruns/*.yaml` | – | use cases and test runs |
 | `docs/architecture.md` | – | Mermaid diagrams |
@@ -72,12 +73,17 @@ uv run project-overview init /tmp/demo --name Demo && uv run project-overview bu
 ```
 
 Layout: `src/project_overview/` (`cli.py`, `build.py` the project status, `pitch.py` the About
-tab, `guide.py` the guide tab, `config.py` overview.toml, `assets/` CSS and JS,
+tab, `guide.py` the guide tabs, `config.py` overview.toml, `assets/` CSS and JS,
 `skeleton/` the files `init` copies; `_github` and `_gitignore` become `.github` and
 `.gitignore`).
 
 ## Release notes
 
+- **0.6.0** (2026-12-22) – a project can have a `docs/developers-guide.md` beside the users
+  guide; it gets a tab of its own. A use case names its heading there with `dev_guide`
+  (instead of, or as well as, `guide`), and the build checks it. Links within a guide and
+  between the two now work on the page. From Varealla, T-73. Nothing to change in existing
+  projects.
 - **0.5.2** (2026-12-22) – `catalogue_available` is also used on the summary tile and in the
   "Data coverage" lead. Nothing to change in existing projects.
 - **0.5.1** (2026-12-22) – `catalogue_row` and `catalogue_available` in `overview.toml`

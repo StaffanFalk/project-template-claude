@@ -10,6 +10,7 @@ Sources (the only place anything is maintained), relative to the project root:
   docs/architecture.md     Mermaid diagrams, embedded as-is (optional)
   docs/pitch.yaml          copy for the plain-language "About" tab
   docs/users-guide.md      the "Users guide" tab
+  docs/developers-guide.md the "Developers guide" tab, optional
   optional (overview.toml [sections]): a data catalogue, container images, Python packages
 
 Output: one self-contained HTML file (default build/overview.html). Mermaid is loaded
@@ -439,17 +440,15 @@ def uc_ref(u: dict) -> str:
     return f"UC-{u['nr']}"
 
 
-def guide_headings() -> set[str]:
-    text = (ROOT / "docs/users-guide.md").read_text()
-    return {m.group(1).strip() for m in re.finditer(r"^#{1,6}\s+(.+)$", text, re.M)}
-
-
 def read_usecases(roadmap_ids: set[str]) -> list[dict]:
     path = ROOT / "docs/usecases.yaml"
     if not path.exists():
         return []
     ucs = yaml.safe_load(path.read_text()).get("usecases") or []
-    headings = guide_headings()
+    headings = {
+        "guide": set(overview_guide.headings(ROOT, overview_guide.USERS)),
+        "dev_guide": set(overview_guide.headings(ROOT, overview_guide.DEVELOPERS)),
+    }
     ids = [u["id"] for u in ucs]
     nrs = [u.get("nr") for u in ucs]
     for u in ucs:
@@ -462,12 +461,13 @@ def read_usecases(roadmap_ids: set[str]) -> list[dict]:
             if u.get(field) not in allowed:
                 raise SystemExit(f"{where} has unknown {field} {u.get(field)!r}")
         if u["status"] == "available":
-            if u.get("guide") not in headings:
-                raise SystemExit(f"{where} is available but its guide heading is not in the guide")
+            if not (u.get("guide") or u.get("dev_guide")):
+                raise SystemExit(f"{where} is available but has no guide or dev_guide heading")
             if not u.get("expected"):
                 raise SystemExit(f"{where} is available but has no expected result")
-        elif u.get("guide") and u["guide"] not in headings:
-            raise SystemExit(f"{where}: guide heading {u['guide']!r} is not in the guide")
+        for field, known in headings.items():
+            if u.get(field) and u[field] not in known:
+                raise SystemExit(f"{where}: {field} heading {u[field]!r} is not in the guide")
         if u["status"] == "planned" and not u.get("realized_by"):
             raise SystemExit(f"{where} is planned but has no realized_by")
         for ref in u.get("realized_by", []):
@@ -1089,11 +1089,14 @@ def section_usecases(
         )
 
     def row(u: dict) -> str:
-        guide = (
-            f'<div class="uc-more">Guide: <a href="#{overview_guide.slug(u["guide"])}">'
-            f"{esc(u['guide'])}</a></div>"
-            if u.get("guide")
-            else ""
+        guide = "".join(
+            f'<div class="uc-more">{g.title}: <a href="#{overview_guide.slug(u[field], g)}">'
+            f"{esc(u[field])}</a></div>"
+            for field, g in (
+                ("guide", overview_guide.USERS),
+                ("dev_guide", overview_guide.DEVELOPERS),
+            )
+            if u.get(field)
         )
         pre = (
             '<div class="uc-more">Before: '
@@ -1368,8 +1371,9 @@ USECASES_JS = asset("usecases.js")
 BOARD_JS = asset("board.js")
 
 
-# Three views: "About <project>" (#about or no hash), the users guide (#guide or a #g-... heading)
-# and the project status (any other hash, which is also the anchor to scroll to).
+# The views: "About <project>" (#about or no hash), the users guide (#guide or a #g-... heading),
+# the developers guide if there is one (#devguide or #dg-...) and the project status (any
+# other hash, which is also the anchor to scroll to).
 # Plain script, so the tabs work even without the CDN.
 VIEW_JS = asset("view.js")
 
@@ -1439,14 +1443,21 @@ def build(root: Path, out: Path) -> None:
     )
     name = esc(CFG.name)
     changelog_js = CHANGELOG_JS.replace("project-overview-seen", f"{CFG.slug}-overview-seen")
+    guides = overview_guide.guides(ROOT)
+    guide_tabs = "".join(
+        f'\n<a href="#{g.view}" data-view="{g.view}">{g.title}</a>' for g in guides
+    )
+    guide_views = "\n".join(
+        f'<div id="view-{g.view}" class="view" hidden>{overview_guide.section_guide(ROOT, g)}</div>'
+        for g in guides
+    )
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{name} – project overview</title>{overview_pitch.FONTS}
 <style>{CSS}{TABS_CSS}{overview_pitch.CSS}{overview_guide.CSS}</style></head><body>
 <nav class="tabs" aria-label="View"><a href="#about" data-view="pitch">About {name}</a>
-<a href="#overview" data-view="project">Project status</a>
-<a href="#guide" data-view="guide">Users guide</a></nav>
+<a href="#overview" data-view="project">Project status</a>{guide_tabs}</nav>
 <div id="view-pitch" class="view">
 {overview_pitch.section_pitch(pitch, items, rows, done_items(items), short_date, CFG)}</div>
 <div id="view-project" class="view" hidden>
@@ -1455,7 +1466,7 @@ def build(root: Path, out: Path) -> None:
 project-overview</div></header>
 {overview_guide.toc_nav(toc)}
 <main>{body}</main></div>
-<div id="view-guide" class="view" hidden>{overview_guide.section_guide(ROOT)}</div>
+{guide_views}
 <script>{VIEW_JS}{changelog_js}{ISSUES_JS}{USECASES_JS}{TOC_JS}{BOARD_JS}</script>
 <script type="module">{JS}</script></body></html>"""
     out.parent.mkdir(parents=True, exist_ok=True)

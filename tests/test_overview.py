@@ -235,3 +235,61 @@ def test_task_move_keeps_the_file(project: Path) -> None:
     build.build(project, project / "build/overview.html")
     with pytest.raises(SystemExit, match="--agent"):
         cli.main(["task", "move", "T-6", "doing", "--root", str(project)])
+
+
+DEV_USECASE = """usecases:
+  - id: run-it
+    nr: 1
+    title: Run it
+    role: developer
+    status: available
+    kind: manual
+    dev_guide: "{heading}"
+    expected: It runs.
+"""
+
+
+def add_developers_guide(project: Path, heading: str = "Run the app") -> None:
+    (project / "docs/developers-guide.md").write_text(
+        "# Developers guide\n\nFor use, see [the guide](users-guide.md#1-everyday-use).\n\n"
+        "## Build: step 1\n\nThen [run it](#run-the-app) or [other](#nowhere).\n\n"
+        "## Run the app\n\n[Requirements](requirements.md)\n"
+    )
+    (project / "docs/usecases.yaml").write_text(DEV_USECASE.format(heading=heading))
+
+
+def test_no_developers_guide_no_tab(project: Path) -> None:
+    out = project / "build/overview.html"
+    build.build(project, out)
+    page = out.read_text()
+    assert 'data-view="guide"' in page and 'data-view="devguide"' not in page
+    assert 'id="view-devguide"' not in page
+
+
+def test_developers_guide_has_a_tab(project: Path) -> None:
+    add_developers_guide(project)
+    out = project / "build/overview.html"
+    build.build(project, out)
+    page = out.read_text()
+    assert '<a href="#devguide" data-view="devguide">Developers guide</a>' in page
+    view = page.split('id="view-devguide"')[1]
+    assert '<h3 id="dg-run-the-app">' in view
+    assert '<a href="#dg-run-the-app">run it</a>' in view
+    assert '<a href="#g-1-everyday-use">the guide</a>' in view
+    assert '<a href="#devguide">other</a>' in view
+    assert "blob/main/docs/requirements.md" in view
+    assert 'Developers guide: <a href="#dg-run-the-app">' in page
+
+
+def test_dev_guide_heading_must_exist(project: Path) -> None:
+    add_developers_guide(project, heading="Nowhere")
+    with pytest.raises(SystemExit, match="dev_guide heading 'Nowhere'"):
+        build.build(project, project / "build/overview.html")
+
+
+def test_available_use_case_needs_a_guide(project: Path) -> None:
+    add_developers_guide(project)
+    path = project / "docs/usecases.yaml"
+    path.write_text(path.read_text().replace('    dev_guide: "Run the app"\n', ""))
+    with pytest.raises(SystemExit, match="no guide or dev_guide"):
+        build.build(project, project / "build/overview.html")
