@@ -78,6 +78,8 @@ tab, `guide.py` the guide tab, `config.py` overview.toml, `assets/` CSS and JS,
 
 ## Release notes
 
+- **0.5.2** (2026-12-23) – `catalogue_available` is also used on the summary tile and in the
+  "Data coverage" lead. Nothing to change in existing projects.
 - **0.5.1** (2026-12-23) – `catalogue_row` and `catalogue_available` in `overview.toml`
   `[sections]`: the words of the data catalogue's dots on the About tab (Bellis: "reading"
   and "on board"). Nothing to change in existing projects.

@@ -645,7 +645,7 @@ def section_summary(items: list[dict], rows: list[dict], issues: list[dict]) -> 
     in_place = sum(1 for r in rows if r["bucket"] == "Available")
     data_tile = (
         f'<div class="tile"><div class="num">{in_place}<span class="of">/{len(rows)}</span></div>'
-        f'<span class="sub">{esc(CFG.catalogue_label)} available</span></div>'
+        f'<span class="sub">{esc(CFG.catalogue_label)} {esc(CFG.catalogue_available)}</span></div>'
         if rows
         else ""
     )
@@ -1317,7 +1317,8 @@ def section_coverage(rows: list[dict], items: list[dict]) -> str:
         )
     return f"""
 <section id="data"><h2>Data coverage</h2>
-<p class="lead">From the data catalogue: which are available, planned or missing.</p>
+<p class="lead">From the data catalogue: which {esc(CFG.catalogue_label)} are
+{esc(CFG.catalogue_available)}, planned or missing.</p>
 {legend(CATALOGUE_BUCKETS, "c", labels)}
 <table class="areas">{summary}</table>
 {"".join(detail)}
