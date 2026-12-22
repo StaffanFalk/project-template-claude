@@ -25,6 +25,8 @@ class Config:
     catalogue: str = ""  # optional data catalogue (Markdown tables), e.g. docs/datakatalog.md
     catalogue_label: str = "data points"  # what one catalogue row is called on the page
     catalogue_name: str = "Name"  # heading of the catalogue's second column
+    catalogue_row: str = "row"  # what one dot is, in "Each dot is one <row> in ..."
+    catalogue_available: str = "available"  # the first bucket's word, e.g. "on board"
     images: str = ""  # optional glob of manifests to list container images from
     packages: str = ""  # optional glob of pyproject.toml files to list Python packages from
 
@@ -54,6 +56,8 @@ def load(root: Path) -> Config:
         catalogue=sections.get("catalogue", ""),
         catalogue_label=sections.get("catalogue_label", "data points"),
         catalogue_name=sections.get("catalogue_name", "Name"),
+        catalogue_row=sections.get("catalogue_row", "row"),
+        catalogue_available=sections.get("catalogue_available", "available"),
         images=sections.get("images", ""),
         packages=sections.get("packages", ""),
     )

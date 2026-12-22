@@ -24,5 +24,7 @@ developer = "Developer"
 # catalogue = "docs/data-catalogue.md"   # Markdown tables: data | name | unit | source | status
 # catalogue_label = "data points"
 # catalogue_name = "Name"               # heading of the catalogue's second column
+# catalogue_row = "row"                  # what one dot is on the About tab
+# catalogue_available = "available"      # the word for the first bucket, e.g. "on board"
 # images = "deploy/base/*.yaml"           # list the container images from these manifests
 # packages = "*/*/pyproject.toml"         # list the Python packages from these files

@@ -198,12 +198,13 @@ def section_pitch(
     )
     total = len(rows)
     onboard = sum(r["bucket"] == "Available" for r in rows)
+    avail, label = esc(cfg.catalogue_available), esc(cfg.catalogue_label)
     measures = (
         f"""
 <section class="measures">
-  <h2>{total} {esc(cfg.catalogue_label)} mapped, {onboard} already available</h2>
-  <p class="sub">Each dot is one row in the project's data catalogue.</p>
-  <div class="dot-key"><span><i class="dot dot-Available"></i>Available</span>
+  <h2>{total} {label} mapped, {onboard} already {avail}</h2>
+  <p class="sub">Each dot is one {esc(cfg.catalogue_row)} in the project's data catalogue.</p>
+  <div class="dot-key"><span><i class="dot dot-Available"></i>{avail.capitalize()}</span>
   <span><i class="dot dot-Derived"></i>Derived</span>
   <span><i class="dot dot-Planned"></i>Planned</span>
   <span><i class="dot dot-Missing"></i>Wanted</span></div>
