@@ -159,7 +159,7 @@ EXTRA_TASKS = """
     status: needs-info
     purpose: Find out what the owner wants.
     waits_for: ["Which colour?"]
-    log: ["2026-12-23: asked by mail"]
+    log: ["2026-12-22: asked by mail"]
 
   - id: under-review
     nr: 4

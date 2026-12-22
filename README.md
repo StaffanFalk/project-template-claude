@@ -78,13 +78,13 @@ tab, `guide.py` the guide tab, `config.py` overview.toml, `assets/` CSS and JS,
 
 ## Release notes
 
-- **0.5.2** (2026-12-23) – `catalogue_available` is also used on the summary tile and in the
+- **0.5.2** (2026-12-22) – `catalogue_available` is also used on the summary tile and in the
   "Data coverage" lead. Nothing to change in existing projects.
-- **0.5.1** (2026-12-23) – `catalogue_row` and `catalogue_available` in `overview.toml`
+- **0.5.1** (2026-12-22) – `catalogue_row` and `catalogue_available` in `overview.toml`
   `[sections]`: the words of the data catalogue's dots on the About tab (Bellis: "reading"
   and "on board"). Nothing to change in existing projects.
 
-- **0.5.0** (2026-12-23) – the board from the synthesis of the Villa project's and
+- **0.5.0** (2026-12-22) – the board from the synthesis of the Villa project's and
   Bellis's ways of working (the workshop's `docs/proposal.md`, step 3): four columns (To
   do, Doing, Review, Done), short cards that open on a click and show their purpose on
   hover, a search over every task and field, a filter for what waits for the owner, ideas
