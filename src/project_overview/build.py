@@ -42,14 +42,30 @@ from project_overview.assets import asset
 ROOT = Path(".")
 CFG = config.Config(root=ROOT)
 
-STATUSES = ["done", "doing", "planned", "idea", "dropped"]
+STATUSES = ["done", "review", "doing", "planned", "needs-info", "idea", "dropped"]
 STATUS_LABEL = {
     "done": "Done",
+    "review": "Review",
     "doing": "In progress",
     "planned": "Planned",
+    "needs-info": "Needs info",
     "idea": "Idea",
     "dropped": "Dropped",
 }
+# The statuses shown in legends (dropped is left out).
+LEGEND = ["done", "review", "doing", "planned", "needs-info", "idea"]
+# The board has four columns; a column can hold more than one status.
+COLUMNS = [
+    ("To do", ("planned", "needs-info")),
+    ("Doing", ("doing",)),
+    ("Review", ("review",)),
+    ("Done", ("done",)),
+]
+# Progress bars count three states: review is still work in progress, needs-info is to do.
+PROGRESS = {"review": "doing", "needs-info": "planned"}
+SUITED_FOR = {"claude": "Claude", "local": "Local agent"}
+# How many done tasks the board shows; older ones are in the changelog (and the search).
+DONE_ON_BOARD = 12
 AREA_LABEL: dict[str, str] = {}
 ISSUE_KINDS = {"bug": "Bug", "limitation": "Limitation", "hardware": "Hardware"}
 SEVERITIES = ["high", "medium", "low"]
@@ -79,13 +95,40 @@ esc = html.escape
 # ── Readers ──────────────────────────────────────────────────────────────────
 
 
+def next_free_nr(items: list[dict]) -> int:
+    return max((i["nr"] for i in items if isinstance(i.get("nr"), int)), default=0) + 1
+
+
+def _text_list(item: dict, field: str) -> list[str]:
+    v = item.get(field, [])
+    if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+        raise SystemExit(f"roadmap: {item['id']} has a {field} that is not a list of text")
+    return v
+
+
 def read_roadmap() -> list[dict]:
     items = yaml.safe_load((ROOT / "docs/roadmap.yaml").read_text()).get("items") or []
     ids = {i["id"] for i in items}
     nrs = [i.get("nr") for i in items]
     for item in items:
-        if not isinstance(item.get("nr"), int) or nrs.count(item["nr"]) > 1:
-            raise SystemExit(f"roadmap: {item['id']} needs a unique number nr (T-<nr>)")
+        if not isinstance(item.get("nr"), int):
+            raise SystemExit(f"roadmap: {item['id']} needs a number nr (T-<nr>)")
+        if nrs.count(item["nr"]) > 1:
+            raise SystemExit(
+                f"roadmap: T-{item['nr']} is used by more than one item ({item['id']} and "
+                f"others); give the newest one the next free number, T-{next_free_nr(items)}"
+            )
+        for field in ("waits_for", "log", "touches", "requires"):
+            _text_list(item, field)
+        if item.get("status") == "needs-info" and not item.get("waits_for"):
+            raise SystemExit(
+                f"roadmap: {item['id']} needs info but has no waits_for (the questions)"
+            )
+        if "suited_for" in item and item["suited_for"] not in SUITED_FOR:
+            raise SystemExit(
+                f"roadmap: {item['id']} has suited_for {item['suited_for']!r}, "
+                f"not one of {', '.join(SUITED_FOR)}"
+            )
         if item["status"] not in STATUSES:
             raise SystemExit(f"roadmap: {item['id']} has unknown status {item['status']!r}")
         if item.get("area") not in AREA_LABEL:
@@ -134,7 +177,7 @@ def read_releases(items: list[dict]) -> tuple[list[dict], list[str]]:
             raise SystemExit(f"roadmap: {i['id']} has a dod that is not a list of text")
         if i.get("release") in current and i["status"] != "dropped" and not dod:
             raise SystemExit(f"roadmap: {i['id']} is in the current release but has no dod")
-        for field in ("estimate", "spent"):
+        for field in ("estimate", "spent", "owner_time"):
             v = i.get(field)
             if v is not None and (not isinstance(v, (int, float)) or v < 0):
                 raise SystemExit(f"roadmap: {i['id']} has a {field} that is not hours (>= 0)")
@@ -148,19 +191,25 @@ def hours(x: float) -> str:
 
 
 def effort(i: dict) -> str:
-    """'≈ 6 h' on a card, plus the time spent when it is known."""
+    """'≈ 6 h' on a card, plus the time spent and the owner's own time when they are known."""
     if "estimate" not in i:
         return ""
     spent = f" · {hours(i['spent'])} spent" if "spent" in i else ""
+    owner = f" · owner {hours(i['owner_time'])}" if "owner_time" in i else ""
     return (
-        f'<span class="est" title="Estimated hands-on hours">≈ {hours(i["estimate"])}{spent}</span>'
+        f'<span class="est" title="Estimated hands-on hours">≈ {hours(i["estimate"])}'
+        f"{spent}{owner}</span>"
     )
 
 
 def progress_block(members: list[dict], accounts: dict | None = None) -> str:
     """'Progress' for the current release: tasks by count and estimated work in hours,
     two bars on one scale of status colours with one legend."""
-    live = [i for i in members if i["status"] != "dropped"]
+    live = [
+        {**i, "status": PROGRESS.get(i["status"], i["status"])}
+        for i in members
+        if i["status"] != "dropped"
+    ]
     counts = Counter(i["status"] for i in live)
     total_n = len(live)
 
@@ -293,7 +342,13 @@ def waits_for(i: dict, all_by_id: dict[str, dict]) -> str:
     open_deps = [d for d in deps if d["status"] != "done"]
     # "Can start" only means nothing blocks it; it is shown in To do only.
     can_start = not open_deps and i["status"] == "planned"
+    asks = (
+        f'<span class="asks" title="{esc(" · ".join(i["waits_for"]))}">Waits for you</span>'
+        if i["status"] == "needs-info"
+        else ""
+    )
     ready = '<span class="ready">Can start</span>' if can_start else ""
+    ready += asks
     if not deps:
         return f'<div class="waits">{ready}</div>' if ready else ""
     refs = " · ".join(
@@ -317,22 +372,24 @@ def text_or_list(heading: str, value: str | list[str] | None) -> str:
 
 
 def release_board(r: dict, members: list[dict], all_items: list[dict]) -> str:
-    """To do / Doing / Done for one release, in the release's order."""
+    """To do / Doing / Review / Done for one release, in the release's order."""
     all_by_id = {i["id"]: i for i in all_items}
     members = release_order(r, members)
     cols = []
-    for s, label in (("planned", "To do"), ("doing", "Doing"), ("done", "Done")):
-        cards = [i for i in members if i["status"] == s]
+    for label, statuses in COLUMNS:
+        s = statuses[0]
+        cards = [i for i in members if i["status"] in statuses]
         body = "".join(
             f'<div class="rcard"><a class="t" href="#item-{esc(i["id"])}">{esc(i["title"])}</a>'
             f'<div class="meta"><span class="tag">{esc(AREA_LABEL.get(i["area"], i["area"]))}'
             f'</span><span class="rid"><b>{task_ref(i)}</b> · {esc(i["id"])}</span>'
-            f"{effort(i)}</div>"
+            f"{effort(i)}{taken_by(i)}</div>"
             f"{waits_for(i, all_by_id)}{dod_list(i)}</div>"
             for i in cards
         )
         cols.append(
-            f'<div class="rcol"><h4>{pill(s)} {label} <span class="n">{len(cards)}</span></h4>'
+            f'<div class="rcol"><h4><span class="pill s-{s}">{label}</span> '
+            f'<span class="n">{len(cards)}</span></h4>'
             f"{body or '<p class="empty">Nothing here.</p>'}</div>"
         )
     return f'<div class="rboard">{"".join(cols)}</div>'
@@ -574,7 +631,7 @@ def section_summary(items: list[dict], rows: list[dict], issues: list[dict]) -> 
     tiles = "".join(
         f'<div class="tile"><div class="num">{counts[s]}</div>{pill(s)}</div>'
         for s in STATUSES
-        if counts[s] or s != "dropped"
+        if counts[s] or s not in ("review", "needs-info", "dropped")
     )
     by_area: dict[str, Counter] = defaultdict(Counter)
     for i in items:
@@ -600,7 +657,7 @@ def section_summary(items: list[dict], rows: list[dict], issues: list[dict]) -> 
   <span class="sub">known issues{f", {high} high" if high else ""}</span></a>
 </div>
 <h3>Progress by area</h3>
-{legend(STATUSES[:4], "s", STATUS_LABEL)}
+{legend(LEGEND, "s", STATUS_LABEL)}
 <table class="areas">{area_rows}</table>
 </section>"""
 
@@ -714,7 +771,7 @@ def section_releases(
 {items_block}
 </div>""")
     unscheduled = sum(
-        1 for i in items if "release" not in i and i["status"] in ("planned", "doing", "idea")
+        1 for i in items if "release" not in i and i["status"] not in ("done", "dropped")
     )
     return f"""
 <section id="releases"><h2>Releases</h2>
@@ -732,29 +789,133 @@ other task and can be picked up whenever it suits.</p>
 
 
 def section_board(items: list[dict]) -> str:
+    """Four columns (To do, Doing, Review, Done), ideas in a list below, dropped tasks folded.
+
+    Cards are short; the rest of a task is shown when it is clicked. The search covers every
+    task, done, idea and dropped ones too, in every field.
+    """
     cols = []
-    for s in STATUSES:
-        cards = [i for i in items if i["status"] == s]
-        if not cards and s in ("dropped", "doing"):
-            if s == "doing":
-                cols.append(
-                    f'<div class="col"><h3>{pill(s)} <span class="n">0</span></h3>'
-                    '<p class="empty">Nothing marked as in progress.</p></div>'
+    for label, statuses in COLUMNS:
+        cards = [i for i in items if i["status"] in statuses]
+        more = ""
+        if "done" in statuses:
+            cards.sort(key=lambda i: str(i.get("done")), reverse=True)
+            if len(cards) > DONE_ON_BOARD:
+                more = (
+                    f'<p class="empty">{len(cards) - DONE_ON_BOARD} older ones are in the '
+                    "changelog; the search finds them too.</p>"
                 )
-            continue
-        html_cards = "".join(card(i) for i in cards)
+            shown = cards[:DONE_ON_BOARD]
+            hidden = cards[DONE_ON_BOARD:]
+        else:
+            shown, hidden = cards, []
+        body = "".join(card(i) for i in shown) + "".join(card(i, hidden=True) for i in hidden)
         cols.append(
-            f'<div class="col"><h3>{pill(s)} <span class="n">{len(cards)}</span></h3>'
-            f"{html_cards}</div>"
+            f'<div class="col"><h3><span class="pill s-{statuses[0]}">{esc(label)}</span> '
+            f'<span class="n">{len(cards)}</span></h3>'
+            f"{body or '<p class="empty">Nothing here.</p>'}{more}</div>"
         )
-    board = "".join(cols)
-    return f'<section id="board"><h2>Roadmap board</h2><div class="board">{board}</div></section>'
+    ideas = [i for i in items if i["status"] == "idea"]
+    dropped = [i for i in items if i["status"] == "dropped"]
+    waiting = sum(1 for i in items if i["status"] == "needs-info")
+    idea_list = (
+        f'<h3>{pill("idea")} Ideas <span class="n">{len(ideas)}</span></h3>'
+        f'<div class="ideas">{"".join(card(i) for i in ideas)}</div>'
+        if ideas
+        else ""
+    )
+    dropped_list = (
+        f'<details class="dropped"><summary>Dropped ({len(dropped)})</summary>'
+        f'<div class="ideas">{"".join(card(i) for i in dropped)}</div></details>'
+        if dropped
+        else ""
+    )
+    return f"""<section id="board"><h2>Board</h2>
+<p class="lead">Click a card for the rest of the task. Ideas are not decided yet, so they are
+listed below the board; dropped tasks are kept, with the reason, in a folded list.</p>
+<div class="board-bar"><input type="search" id="board-search" placeholder="Search every task"
+aria-label="Search every task">
+<label><input type="checkbox" id="board-waiting"> Only what waits for the owner
+({waiting})</label><span class="n" id="board-hits"></span></div>
+<div class="board">{"".join(cols)}</div>
+{idea_list}{dropped_list}</section>"""
 
 
-def card(i: dict) -> str:
+def taken_by(i: dict) -> str:
+    if i["status"] == "doing" and i.get("taken_by"):
+        return f'<span class="tag who" title="Taken by">{esc(i["taken_by"])}</span>'
+    return ""
+
+
+def card_details(i: dict) -> str:
+    """The rest of a task, shown when its card is clicked."""
+
+    def para(label: str, key: str) -> str:
+        return f"<p><b>{label}:</b> {esc(str(i[key]))}</p>" if i.get(key) else ""
+
+    def items_of(label: str, key: str) -> str:
+        if not i.get(key):
+            return ""
+        return (
+            f"<p><b>{label}:</b></p><ul>" + "".join(f"<li>{esc(v)}</li>" for v in i[key]) + "</ul>"
+        )
+
+    time = []
+    if "estimate" in i:
+        time.append(f"estimate {hours(i['estimate'])}")
+    if "owner_time" in i:
+        time.append(f"the owner {hours(i['owner_time'])}")
+    if "spent" in i:
+        time.append(f"spent {hours(i['spent'])}")
+    parts = [
+        para("Purpose", "purpose"),
+        para("Summary", "summary"),
+        para("Description", "description"),
+        items_of("Waits for the owner", "waits_for"),
+        (
+            f"<p><b>Requires:</b> {', '.join(esc(d) for d in i['depends_on'])}</p>"
+            if i.get("depends_on")
+            else ""
+        ),
+        f"<p><b>Time:</b> {', '.join(time)}</p>" if time else "",
+        (
+            f"<p><b>Touches:</b> {', '.join(esc(t) for t in i['touches'])}</p>"
+            if i.get("touches")
+            else ""
+        ),
+        (
+            f"<p><b>Needs:</b> {', '.join(esc(t) for t in i['requires'])}</p>"
+            if i.get("requires")
+            else ""
+        ),
+        (f"<p><b>Suited for:</b> {SUITED_FOR[i['suited_for']]}</p>" if i.get("suited_for") else ""),
+        para("Taken by", "taken_by"),
+        para("Note", "note"),
+        items_of("Log", "log"),
+    ]
+    body = "".join(parts)
+    return f'<div class="more">{body}</div>' if body else ""
+
+
+def search_text(i: dict) -> str:
+    """Every field of a task as one lower-case line, for the board's search."""
+
+    def flat(v: object) -> str:
+        if isinstance(v, list):
+            return " ".join(flat(x) for x in v)
+        if isinstance(v, dict):
+            return " ".join(flat(x) for x in v.values())
+        return str(v)
+
+    return f"{task_ref(i)} {flat(i)}".lower()
+
+
+def card(i: dict, hidden: bool = False) -> str:
     meta = [f'<span class="tag">{esc(AREA_LABEL.get(i["area"], i["area"]))}</span>']
     if i.get("milestone"):
         meta.insert(0, '<span class="tag ms">★ Milestone</span>')
+    if i["status"] == "needs-info":
+        meta.insert(0, '<span class="tag asks">Waits for you</span>')
     if i["kind"] == "decision":
         meta.append('<span class="tag dec">Decision</span>')
     if i.get("release"):
@@ -763,20 +924,25 @@ def card(i: dict) -> str:
             f'href="#release-{esc(str(i["release"]))}">'
             f"Release {esc(str(i['release']))}</a>"
         )
-    if i.get("adr"):
-        meta.append(f'<span class="tag">ADR {esc(i["adr"])}</span>')
+    if i.get("suited_for") == "local":
+        meta.append('<span class="tag">Local agent</span>')
     if i.get("done"):
         meta.append(f'<span class="tag">{esc(i["done"])}</span>')
-    deps = (
-        f'<div class="deps">Requires: {", ".join(esc(d) for d in i["depends_on"])}</div>'
-        if i.get("depends_on")
-        else ""
+    meta.append(taken_by(i))
+    hover = i.get("purpose") or i.get("summary") or ""
+    details = card_details(i) + dod_list(i)
+    title = f'<div class="t">{esc(i["title"])}</div>'
+    head = (
+        f'<details class="cd"><summary title="{esc(hover)}">{title}'
+        f'<div class="meta">{"".join(meta)}</div>'
+        f'<div class="id"><b>{task_ref(i)}</b> · {esc(i["id"])}</div></summary>{details}</details>'
+        if details
+        else f'{title}<div class="meta">{"".join(meta)}</div>'
+        f'<div class="id"><b>{task_ref(i)}</b> · {esc(i["id"])}</div>'
     )
-    note = f'<div class="note">{esc(i["note"])}</div>' if i.get("note") else ""
     return (
-        f'<div class="card" id="item-{esc(i["id"])}"><div class="t">{esc(i["title"])}</div>'
-        f'<div class="meta">{"".join(meta)}</div>{deps}{note}{dod_list(i)}'
-        f'<div class="id"><b>{task_ref(i)}</b> · {esc(i["id"])}</div></div>'
+        f'<div class="card" id="item-{esc(i["id"])}" data-status="{i["status"]}" '
+        f'data-search="{esc(search_text(i))}"{" hidden data-old" if hidden else ""}>{head}</div>'
     )
 
 
@@ -1028,6 +1194,34 @@ def section_graph(items: list[dict], current: set[int]) -> str:
         for i in items
         if i["id"] in linked
     ]
+    # The owner's open questions are nodes of their own, so the graph shows what blocks.
+    for i in items:
+        if i["status"] != "needs-info":
+            continue
+        node = next((n for n in nodes if n["id"] == mermaid_id(i["id"])), None)
+        if node is None:
+            node = {
+                "id": mermaid_id(i["id"]),
+                "label": i["title"].replace('"', "'"),
+                "ref": f"T-{i['nr']}",
+                "status": i["status"],
+                "current": i.get("release") in current,
+                "deps": [],
+            }
+            nodes.append(node)
+        for n, question in enumerate(i["waits_for"], 1):
+            qid = f"{node['id']}__q{n}"
+            nodes.append(
+                {
+                    "id": qid,
+                    "label": "Owner: " + question.replace('"', "'"),
+                    "ref": "",
+                    "status": "question",
+                    "current": node["current"],
+                    "deps": [],
+                }
+            )
+            node["deps"].append(qid)
     scopes = [
         ("current", "This release"),
         ("open", "Open work"),
@@ -1047,7 +1241,7 @@ not done and its prerequisites. Large graphs keep a readable size: scroll, or zo
 <div class="zoom-btns"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
 <button type="button" data-zoom="0">Fit</button>
 <button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></div>
-{legend(STATUSES[:4], "s", STATUS_LABEL)}
+{legend(LEGEND, "s", STATUS_LABEL)}
 <div class="graph-wrap" id="graph-wrap"><div id="graph"></div></div>
 <script type="application/json" id="graph-data">{json.dumps(nodes)}</script>
 </section>"""
@@ -1168,6 +1362,10 @@ TOC_JS = asset("toc.js")
 
 USECASES_JS = asset("usecases.js")
 
+# Search and the "waits for the owner" filter on the board. Plain script; without it every
+# card is shown.
+BOARD_JS = asset("board.js")
+
 
 # Three views: "About <project>" (#about or no hash), the users guide (#guide or a #g-... heading)
 # and the project status (any other hash, which is also the anchor to scroll to).
@@ -1257,7 +1455,7 @@ project-overview</div></header>
 {overview_guide.toc_nav(toc)}
 <main>{body}</main></div>
 <div id="view-guide" class="view" hidden>{overview_guide.section_guide(ROOT)}</div>
-<script>{VIEW_JS}{changelog_js}{ISSUES_JS}{USECASES_JS}{TOC_JS}</script>
+<script>{VIEW_JS}{changelog_js}{ISSUES_JS}{USECASES_JS}{TOC_JS}{BOARD_JS}</script>
 <script type="module">{JS}</script></body></html>"""
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page)

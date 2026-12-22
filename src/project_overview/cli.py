@@ -2,6 +2,9 @@
 
 project-overview init [DIR] --name NAME [--repo-url URL]
 project-overview build [--root DIR] [--out FILE]
+project-overview task move T-21 doing [--agent NAME] [--root DIR]
+
+`init` is kept for now; a new project is made from template-workflow instead.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ from datetime import date
 from importlib.resources import as_file, files
 from pathlib import Path
 
-from project_overview import build
+from project_overview import build, tasks
 
 # Files in the package that cannot carry their real name (dot-files are easily lost).
 RENAMES = {"_github": ".github", "_gitignore": ".gitignore"}
@@ -64,9 +67,18 @@ def main(argv: list[str] | None = None) -> None:
     p_build = sub.add_parser("build", help="build build/overview.html from the project's docs")
     p_build.add_argument("--root", type=Path, default=Path("."))
     p_build.add_argument("--out", type=Path)
+    p_task = sub.add_parser("task", help="move a task on the board")
+    task_sub = p_task.add_subparsers(dest="task_command", required=True)
+    p_move = task_sub.add_parser("move", help="change a task's status, e.g. move T-21 doing")
+    p_move.add_argument("ref", help="the task, e.g. T-21")
+    p_move.add_argument("status", choices=build.STATUSES)
+    p_move.add_argument("--agent", help="who takes it (required for doing)")
+    p_move.add_argument("--root", type=Path, default=Path("."))
     args = parser.parse_args(argv)
     if args.command == "init":
         init(args.dir, args.name, args.repo_url)
+    elif args.command == "task":
+        tasks.move(args.root, args.ref, args.status, args.agent)
     else:
         build.build(args.root, args.out or args.root / "build/overview.html")
 

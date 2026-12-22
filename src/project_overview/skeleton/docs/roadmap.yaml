@@ -12,7 +12,11 @@
 #   title       short description
 #   kind        feature | decision | idea
 #   area        one of the keys in overview.toml [areas]
-#   status      done | doing | planned | idea | dropped
+#   status      idea | needs-info | planned | doing | review | done | dropped
+#                 The board has four columns: To do (planned, and needs-info marked
+#                 "waits for you"), Doing, Review and Done. Ideas are listed below it,
+#                 dropped items are folded away but kept, with the reason in note.
+#               Move a task with: project-overview task move T-<nr> <status> [--agent NAME]
 #   depends_on  [id, ...]                      (optional)
 #   adr         "0002"                          (optional; ADR that describes or decided it)
 #   options     [text, ...]                     (decisions only: the options weighed)
@@ -25,9 +29,24 @@
 #   dod         [text, ...]                     (Definition of Done; required for items in the
 #                                               current release. Prefix a line with "[x] "
 #                                               when that check is met)
-#   estimate    6                               (hands-on hours; required for items in the
-#                                               current release)
+#   estimate    6                               (hands-on hours, the agent's part; required
+#                                               for items in the current release)
+#   owner_time  0.5                             (optional; the owner's own hours: measuring,
+#                                               answering, reviewing)
 #   spent       4.5                             (optional; hours actually spent)
+#   purpose     one sentence                    (optional; the problem it solves; shown on
+#                                               hover)
+#   description a few lines                     (optional)
+#   waits_for   [question, ...]                 (questions to the owner; required when status
+#                                               is needs-info)
+#   touches     [path, ...]                     (optional; the files it changes)
+#   requires    [tool, ...]                     (optional; e.g. a browser, a CAD program)
+#   suited_for  claude | local                  (optional; local = a local agent can do it)
+#   taken_by    agent name                      (set by task move when it goes to doing)
+#   log         ["YYYY-MM-DD: text", ...]       (optional; what happened along the way. What
+#                                               is to hold afterwards - measurements,
+#                                               decisions, lessons - goes to its own place,
+#                                               and the log points there)
 #   milestone   true                            (optional; a turning point for the project)
 #   note        free text                       (optional)
 

@@ -148,3 +148,90 @@ def test_planned_release_has_a_board(project: Path) -> None:
     release_2 = out.read_text().split('id="release-2"')[1].split('<div class="rel"')[0]
     assert 'class="rboard"' in release_2
     assert "A later thing" in release_2 and "To do" in release_2
+
+
+EXTRA_TASKS = """
+  - id: ask-the-owner
+    nr: 3
+    title: A task that waits for the owner
+    kind: feature
+    area: docs
+    status: needs-info
+    purpose: Find out what the owner wants.
+    waits_for: ["Which colour?"]
+    log: ["2026-12-23: asked by mail"]
+
+  - id: under-review
+    nr: 4
+    title: A task under review
+    kind: feature
+    area: docs
+    status: review
+
+  - id: given-up
+    nr: 5
+    title: A dropped task
+    kind: idea
+    area: docs
+    status: dropped
+    note: Not worth it, because of zebras.
+
+  - id: someday
+    nr: 6
+    title: Some idea
+    kind: idea
+    area: docs
+    status: idea
+"""
+
+
+def test_board_has_four_columns_ideas_and_dropped(project: Path) -> None:
+    roadmap = project / "docs/roadmap.yaml"
+    roadmap.write_text(roadmap.read_text() + EXTRA_TASKS)
+    out = project / "build/overview.html"
+    build.build(project, out)
+    board = out.read_text().split('<section id="board">')[1].split("</section>")[0]
+    columns = board.split('<div class="board">')[1].split("</div>\n")[0]
+    for label in ("To do", "Doing", "Review", "Done"):
+        assert f">{label}</span>" in columns
+    assert columns.count('class="col"') == 4
+    assert "Waits for you" in board and "Which colour?" in board
+    assert "Find out what the owner wants." in board  # shown on hover and click
+    assert "Dropped (1)" in board and "zebras" in board  # folded, but searchable
+    assert "Ideas <span" in board and "Some idea" in board
+    assert 'id="board-search"' in board
+    assert 'data-search="t-5 ' in board  # every field is searchable
+    assert "Owner: Which colour?" in out.read_text()  # a node of its own in the graph
+
+
+def test_needs_info_needs_questions(project: Path) -> None:
+    roadmap = project / "docs/roadmap.yaml"
+    roadmap.write_text(
+        roadmap.read_text() + EXTRA_TASKS.replace('    waits_for: ["Which colour?"]\n', "")
+    )
+    with pytest.raises(SystemExit, match="no waits_for"):
+        build.build(project, project / "build/overview.html")
+
+
+def test_duplicate_number_names_the_next_free_one(project: Path) -> None:
+    roadmap = project / "docs/roadmap.yaml"
+    roadmap.write_text(roadmap.read_text() + EXTRA_TASKS.replace("nr: 6", "nr: 5"))
+    with pytest.raises(SystemExit, match="T-6"):
+        build.build(project, project / "build/overview.html")
+
+
+def test_task_move_keeps_the_file(project: Path) -> None:
+    roadmap = project / "docs/roadmap.yaml"
+    roadmap.write_text(roadmap.read_text() + EXTRA_TASKS)
+    before = roadmap.read_text()
+    cli.main(["task", "move", "T-4", "doing", "--agent", "claude", "--root", str(project)])
+    after = roadmap.read_text()
+    assert "    status: doing\n    taken_by: claude\n" in after
+    assert (
+        after.replace("    status: doing\n    taken_by: claude\n", "    status: review\n") == before
+    )
+    cli.main(["task", "move", "T-4", "done", "--root", str(project)])
+    assert "    status: done\n    done: " in roadmap.read_text()
+    build.build(project, project / "build/overview.html")
+    with pytest.raises(SystemExit, match="--agent"):
+        cli.main(["task", "move", "T-6", "doing", "--root", str(project)])

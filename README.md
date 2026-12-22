@@ -50,7 +50,7 @@ release notes below say so.
 | File | Required | Shown as |
 |---|---|---|
 | `overview.toml` | yes | name, areas, use-case roles, optional sections |
-| `docs/roadmap.yaml` | yes | summary, release board, changelog, board, dependency graph, decisions |
+| `docs/roadmap.yaml` | yes | summary, release board, changelog, board with search, dependency graph, decisions |
 | `docs/releases.yaml` | yes | releases: summary, goal, acceptance, quality gates, progress |
 | `docs/issues.yaml` | yes | issues with search and filters; open medium/high block a release |
 | `docs/pitch.yaml` | yes | the "About" tab |
@@ -77,6 +77,19 @@ tab, `guide.py` the guide tab, `config.py` overview.toml, `assets/` CSS and JS,
 `.gitignore`).
 
 ## Release notes
+
+- **0.5.0** (2026-12-23) – the board from the synthesis of the Villa project's and
+  Bellis's ways of working (the workshop's `docs/proposal.md`, step 3): four columns (To
+  do, Doing, Review, Done), short cards that open on a click and show their purpose on
+  hover, a search over every task and field, a filter for what waits for the owner, ideas
+  in a list below the board and dropped tasks folded away. New statuses `needs-info` and
+  `review`; new optional fields `purpose`, `description`, `waits_for`, `touches`,
+  `requires`, `suited_for`, `taken_by`, `owner_time` and `log` (see the schema in
+  `docs/roadmap.yaml`). `waits_for` questions are nodes of their own in the dependency
+  graph. `project-overview task move T-21 doing --agent NAME` moves a task without
+  touching the rest of the file. Two tasks with the same number stop the build, which
+  names the next free one. Nothing to change in existing projects; a new project is made
+  from `template-workflow`, and `init` is kept only until every project has moved.
 
 - **0.4.0** (2026-12-08) – every release that is not done gets the To do / Doing / Done
   board in "Releases", a planned one too, so that the next release can be followed while

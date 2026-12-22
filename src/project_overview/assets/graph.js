@@ -26,7 +26,7 @@ function graphSource() {
   if (scope === "all") keep = new Set(graphData.map(n => n.id));
   else {
     const core = graphData.filter(n => scope === "current" ? n.current
-      : ["planned", "doing", "idea"].includes(n.status));
+      : ["planned", "needs-info", "doing", "review", "idea"].includes(n.status));
     keep = new Set(core.map(n => n.id));
     core.forEach(n => n.deps.forEach(d => keep.add(d)));  // direct prerequisites
   }
@@ -39,7 +39,8 @@ function graphSource() {
   });
   graphData.filter(n => keep.has(n.id)).forEach(n =>
     n.deps.filter(d => keep.has(d) && by[d]).forEach(d => lines.push(`  ${d} --> ${n.id}`)));
-  ["done", "doing", "planned", "idea", "dropped"].forEach(s => lines.push(
+  ["done", "review", "doing", "planned", "needs-info", "idea", "dropped", "question"]
+    .forEach(s => lines.push(
     `  classDef ${s} fill:${v("--s-" + s)},color:${v("--on-" + s)},stroke:${s === "idea"
       ? v("--muted") + ",stroke-dasharray:4 3" : "none"}`));
   return lines.join("\n");

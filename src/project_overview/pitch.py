@@ -35,14 +35,22 @@ def read_pitch(root: Path, item_ids: set[str]) -> dict:
 
 def capability_state(cap: dict, by_id: dict[str, dict]) -> tuple[str, str, list[str]]:
     """(css class, label, per-step statuses ordered done-first) for one capability."""
-    order = {"done": 0, "doing": 1, "planned": 2, "idea": 3, "dropped": 4}
+    order = {
+        "done": 0,
+        "review": 1,
+        "doing": 2,
+        "planned": 3,
+        "needs-info": 4,
+        "idea": 5,
+        "dropped": 6,
+    }
     steps = sorted((by_id[i]["status"] for i in cap["items"]), key=order.__getitem__)
     done = steps.count("done")
     if done == len(steps):
         return "live", "Works today", steps
-    if done or "doing" in steps:
+    if done or "doing" in steps or "review" in steps:
         return "partial", f"{done} of {len(steps)} steps done", steps
-    if "planned" in steps:
+    if "planned" in steps or "needs-info" in steps:
         return "planned", "Planned", steps
     return "idea", "Idea", steps
 
