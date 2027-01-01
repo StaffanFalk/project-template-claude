@@ -297,3 +297,28 @@ def test_available_use_case_needs_a_guide(project: Path) -> None:
     path.write_text(path.read_text().replace('    dev_guide: "Run the app"\n', ""))
     with pytest.raises(SystemExit, match="no guide or dev_guide"):
         build.build(project, project / "build/overview.html")
+
+
+def test_pitch_in_two_languages(project: Path) -> None:
+    (project / "docs/pitch.yaml").write_text(
+        "headline: Hello\nproblems:\n  - {title: One, text: First}\n"
+    )
+    swedish = project / "docs/pitch.sv.yaml"
+    swedish.write_text("headline: Hej\nproblems:\n  - {title: Ett, text: Det första}\n")
+    build.build(project, project / "build/overview.html")
+    page = (project / "build/overview.html").read_text()
+    assert '<h1 lang="sv">Hej</h1><h1 lang="en">Hello</h1>' in page
+    assert '<h3 lang="sv">Ett</h3><h3 lang="en">One</h3>' in page
+    assert '<p lang="sv" class="only">Den här delen finns bara på engelska.</p>' in page
+    assert '<html lang="en">' in page
+
+
+def test_pitch_translation_must_be_whole(project: Path) -> None:
+    (project / "docs/pitch.yaml").write_text("headline: Hello\nlead: More\n")
+    swedish = project / "docs/pitch.sv.yaml"
+    swedish.write_text("headline: Hej\n")
+    with pytest.raises(SystemExit, match="lead must be in both"):
+        build.build(project, project / "build/overview.html")
+    swedish.write_text("headline: Hej\nlead: Mer\nsteps:\n  - {title: Ett, text: Ett}\n")
+    with pytest.raises(SystemExit, match="steps has 1 entries, not 0"):
+        build.build(project, project / "build/overview.html")

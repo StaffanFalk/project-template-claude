@@ -3,6 +3,11 @@
 Copy comes from docs/pitch.yaml. Nothing about status is written there: each capability
 lists roadmap ids, and its progress is computed from docs/roadmap.yaml, so the pitch can
 never claim more than the roadmap does. Used by project_overview.build.
+
+The tab can be in Swedish and English: the second language is in docs/pitch.sv.yaml (or
+pitch.en.yaml, in a project whose own language is Swedish). Both are then in the page, next to
+each other. On its own the page shows the project's language; a page around it that sets
+data-lang on <html> chooses.
 """
 
 from __future__ import annotations
@@ -19,7 +24,48 @@ from project_overview.assets import asset
 esc = html.escape
 
 
-def read_pitch(root: Path, item_ids: set[str]) -> dict:
+# The page's own words: (English, Swedish).
+BARS = "The bars show how many of the steps behind each capability are done."
+WORDS = {
+    "In the app": "I appen",
+    "The problem": "Problemet",
+    "How it works": "Så fungerar det",
+    "Built on": "Byggt på",
+    "Works today": "Fungerar i dag",
+    "Planned": "Planerat",
+    "Idea": "Idé",
+    "Latest news": "Senaste nytt",
+    "Milestone": "Milstolpe",
+    "New": "Nytt",
+    "All changes": "Alla ändringar",
+    "Derived": "Beräknas",
+    "Wanted": "Önskas",
+    "See the project status in detail": "Se projektets läge i detalj",
+    BARS: "Staplarna visar hur många av stegen bakom varje del som är klara.",
+    "Project status": "Projektets läge",
+    "Users guide": "Användarguide",
+    "Developers guide": "Utvecklarguide",
+}
+LANGUAGES = ("sv", "en")
+TEXTS = (
+    "headline",
+    "lead",
+    "note",
+    "screenshots_heading",
+    "problems_heading",
+    "capabilities_heading",
+    "built_on_heading",
+)
+LISTS = {
+    "screenshots": ("caption",),
+    "problems": ("title", "text"),
+    "steps": ("title", "text"),
+    "capabilities": ("title", "text"),
+    "built_on": ("name", "text"),
+}
+
+
+def read_pitch(root: Path, item_ids: set[str], language: str = "en") -> dict:
     pitch = yaml.safe_load((root / "docs/pitch.yaml").read_text()) or {}
     pitch["root"] = root
     for key in ("problems", "steps", "capabilities", "built_on"):
@@ -30,10 +76,66 @@ def read_pitch(root: Path, item_ids: set[str]) -> dict:
                 raise SystemExit(
                     f"pitch: {cap['title']!r} refers to unknown roadmap id {item_id!r}"
                 )
+    add_translation(root, pitch, language)
     return pitch
 
 
-def capability_state(cap: dict, by_id: dict[str, dict]) -> tuple[str, str, list[str]]:
+def add_translation(root: Path, pitch: dict, language: str) -> None:
+    """Make every text {"sv": ..., "en": ...}, if the pitch has a second language."""
+    other = next(x for x in LANGUAGES if x != language)
+    path = root / f"docs/pitch.{other}.yaml"
+    pitch["bilingual"] = path.is_file()
+    if not path.is_file():
+        return
+    translation = yaml.safe_load(path.read_text()) or {}
+    pitch["catalogue_words"] = translation.get("catalogue") or {}
+
+    def join(own: dict, theirs: dict, keys: tuple[str, ...], where: str) -> None:
+        for key in keys:
+            if bool(own.get(key)) != bool(theirs.get(key)) and key != "name":
+                raise SystemExit(f"{path.name}: {where}{key} must be in both languages or none")
+            if own.get(key):
+                own[key] = {language: own[key], other: theirs.get(key) or own[key]}
+
+    join(pitch, translation, TEXTS, "")
+    for key, fields in LISTS.items():
+        own, theirs = pitch.get(key) or [], translation.get(key) or []
+        if len(own) != len(theirs):
+            raise SystemExit(f"{path.name}: {key} has {len(theirs)} entries, not {len(own)}")
+        for n, (mine, yours) in enumerate(zip(own, theirs, strict=True), 1):
+            join(mine, yours, fields, f"{key} {n}: ")
+
+
+Text = str | dict[str, str]
+
+
+def both(tag: str, text: Text, attributes: str = "") -> str:
+    """The text in an element, or in two next to each other when it is in two languages."""
+    if isinstance(text, str):
+        return f"<{tag}{attributes}>{esc(text)}</{tag}>"
+    return "".join(
+        f'<{tag} lang="{x}"{attributes}>{esc(text[x])}</{tag}>' for x in LANGUAGES if x in text
+    )
+
+
+def word(text: str, pitch: dict) -> Text:
+    """One of the page's own words, in Swedish too when the pitch is."""
+    return {"sv": WORDS[text], "en": text} if pitch.get("bilingual") else text
+
+
+def inline(text: Text) -> str:
+    return esc(text) if isinstance(text, str) else both("span", text)
+
+
+def only_note(pitch: dict, language: str, sv: str, en: str) -> str:
+    """Tells the reader of the other language that this part is only in the project's own."""
+    if not pitch.get("bilingual"):
+        return ""
+    other, text = ("sv", sv) if language == "en" else ("en", en)
+    return f'<p lang="{other}" class="only">{esc(text)}</p>'
+
+
+def capability_state(cap: dict, by_id: dict[str, dict], pitch: dict) -> tuple[str, Text, list[str]]:
     """(css class, label, per-step statuses ordered done-first) for one capability."""
     order = {
         "done": 0,
@@ -47,12 +149,15 @@ def capability_state(cap: dict, by_id: dict[str, dict]) -> tuple[str, str, list[
     steps = sorted((by_id[i]["status"] for i in cap["items"]), key=order.__getitem__)
     done = steps.count("done")
     if done == len(steps):
-        return "live", "Works today", steps
+        return "live", word("Works today", pitch), steps
     if done or "doing" in steps or "review" in steps:
-        return "partial", f"{done} of {len(steps)} steps done", steps
+        label: Text = f"{done} of {len(steps)} steps done"
+        if pitch.get("bilingual"):
+            label = {"sv": f"{done} av {len(steps)} steg klara", "en": label}
+        return "partial", label, steps
     if "planned" in steps or "needs-info" in steps:
-        return "planned", "Planned", steps
-    return "idea", "Idea", steps
+        return "planned", word("Planned", pitch), steps
+    return "idea", word("Idea", pitch), steps
 
 
 # ── Hero picture ─────────────────────────────────────────────────────────────
@@ -101,19 +206,28 @@ def media_files(root: Path, pitch: dict) -> list[Path]:
     return hero_files(root, pitch) + screenshot_files(root, pitch)
 
 
-def screenshots(root: Path, pitch: dict) -> str:
+def screenshots(root: Path, pitch: dict, language: str = "en") -> str:
     """A row of screenshots, each with its caption, or nothing."""
     files = screenshot_files(root, pitch)
     if not files:
         return ""
+
+    def figure(name: str, caption: Text) -> str:
+        alt = f'alt="{esc(caption if isinstance(caption, str) else caption[language])}"'
+        if isinstance(caption, dict):
+            alt += "".join(f' data-alt-{x}="{esc(caption[x])}"' for x in LANGUAGES)
+        return (
+            f'<figure><img src="{esc(name)}" {alt} loading="lazy">'
+            f"<figcaption>{inline(caption)}</figcaption></figure>"
+        )
+
     figures = "".join(
-        f'<figure><img src="{esc(f.name)}" alt="{esc(s.get("caption", ""))}" loading="lazy">'
-        f"<figcaption>{esc(s.get('caption', ''))}</figcaption></figure>"
+        figure(f.name, s.get("caption", ""))
         for f, s in zip(files, pitch["screenshots"], strict=True)
     )
-    heading = esc(pitch.get("screenshots_heading", "In the app"))
+    heading = both("h2", pitch.get("screenshots_heading") or word("In the app", pitch))
     return (
-        f'\n<section class="shots">\n  <h2>{heading}</h2>\n'
+        f'\n<section class="shots">\n  {heading}\n'
         f'  <div class="shot-row">{figures}</div>\n</section>'
     )
 
@@ -126,7 +240,7 @@ def hero_picture(root: Path, pitch: dict) -> str:
     video = pitch.get("hero_video")
     if video:
         file = hero_files(root, pitch)[0]
-        label = esc(pitch.get("hero_video_label", f"Demo of {pitch.get('headline', '')}".strip()))
+        label = esc(pitch.get("hero_video_label", "Demo"))
         return (
             f'<div class="hero-media"><video class="hero-video" autoplay muted loop playsinline '
             f'controls preload="metadata" aria-label="{label}">'
@@ -155,32 +269,33 @@ def section_pitch(
 ) -> str:
     """recent: completed roadmap items, newest first; short_date formats an ISO date."""
     by_id = {i["id"]: i for i in items}
+    milestone, new = inline(word("Milestone", pitch)), inline(word("New", pitch))
     news = "".join(
         f'<li data-done="{esc(i["done"])}"{' class="ms"' if i.get("milestone") else ""}>'
         f'<span class="news-date">{short_date(i["done"])}</span>'
-        f"<span>{'<b class="news-ms">Milestone</b> ' if i.get('milestone') else ''}"
-        f'{esc(i.get("summary", i["title"]))}<span class="news-new">New</span></span></li>'
+        f"<span>{'<b class="news-ms">' + milestone + '</b> ' if i.get('milestone') else ''}"
+        f'{esc(i.get("summary", i["title"]))}<span class="news-new">{new}</span></span></li>'
         for i in recent[: pitch.get("recent_count", 5)]
     )
 
     problems = "".join(
-        f'<div class="problem"><h3>{esc(p["title"])}</h3><p>{esc(p["text"])}</p></div>'
+        f'<div class="problem">{both("h3", p["title"])}{both("p", p["text"])}</div>'
         for p in pitch["problems"]
     )
     steps = "".join(
-        f'<li><span class="step-n">{n}</span><h3>{esc(s["title"])}</h3><p>{esc(s["text"])}</p></li>'
+        f'<li><span class="step-n">{n}</span>{both("h3", s["title"])}{both("p", s["text"])}</li>'
         for n, s in enumerate(pitch["steps"], 1)
     )
 
     caps = []
     for cap in pitch["capabilities"]:
-        css, label, states = capability_state(cap, by_id)
+        css, label, states = capability_state(cap, by_id, pitch)
         meter = "".join(f'<span class="m m-{s}"></span>' for s in states)
         caps.append(
-            f'<li class="cap cap-{css}"><div><h3>{esc(cap["title"])}</h3>'
-            f"<p>{esc(cap['text'])}</p></div>"
+            f'<li class="cap cap-{css}"><div>{both("h3", cap["title"])}'
+            f"{both('p', cap['text'])}</div>"
             f'<div class="cap-state"><span class="meter" aria-hidden="true">{meter}</span>'
-            f'<span class="cap-label">{esc(label)}</span></div></li>'
+            f'<span class="cap-label">{inline(label)}</span></div></li>'
         )
 
     sections: dict[str, Counter] = {}
@@ -198,16 +313,27 @@ def section_pitch(
     )
     total = len(rows)
     onboard = sum(r["bucket"] == "Available" for r in rows)
-    avail, label = esc(cfg.catalogue_available), esc(cfg.catalogue_label)
+    avail: Text = cfg.catalogue_available
+    heading: Text = f"{total} {cfg.catalogue_label} mapped, {onboard} already {avail}"
+    dots: Text = f"Each dot is one {cfg.catalogue_row} in the project's data catalogue."
+    key: Text = avail.capitalize()
+    if pitch.get("bilingual"):  # the Swedish words are in pitch.sv.yaml, under catalogue
+        words = pitch["catalogue_words"]
+        if rows and not all(words.get(k) for k in ("heading", "sub", "available")):
+            raise SystemExit("pitch.sv.yaml: catalogue needs heading, sub and available")
+        counts = {"total": total, "available": onboard}
+        heading = {"sv": words.get("heading", "").format(**counts), "en": heading}
+        dots = {"sv": words.get("sub", ""), "en": dots}
+        key = {"sv": words.get("available", ""), "en": key}
     measures = (
         f"""
 <section class="measures">
-  <h2>{total} {label} mapped, {onboard} already {avail}</h2>
-  <p class="sub">Each dot is one {esc(cfg.catalogue_row)} in the project's data catalogue.</p>
-  <div class="dot-key"><span><i class="dot dot-Available"></i>{avail.capitalize()}</span>
-  <span><i class="dot dot-Derived"></i>Derived</span>
-  <span><i class="dot dot-Planned"></i>Planned</span>
-  <span><i class="dot dot-Missing"></i>Wanted</span></div>
+  {both("h2", heading)}
+  {both("p", dots, ' class="sub"')}
+  <div class="dot-key"><span><i class="dot dot-Available"></i>{inline(key)}</span>
+  <span><i class="dot dot-Derived"></i>{inline(word("Derived", pitch))}</span>
+  <span><i class="dot dot-Planned"></i>{inline(word("Planned", pitch))}</span>
+  <span><i class="dot dot-Missing"></i>{inline(word("Wanted", pitch))}</span></div>
   {dot_rows}
 </section>"""
         if rows
@@ -215,58 +341,65 @@ def section_pitch(
     )
     name = esc(cfg.name)
 
-    def block(cls: str, heading: str, inner: str) -> str:
-        return f'<section class="{cls}">\n  <h2>{esc(heading)}</h2>\n{inner}\n</section>'
+    def block(cls: str, heading: Text, inner: str) -> str:
+        return f'<section class="{cls}">\n  {both("h2", heading)}\n{inner}\n</section>'
 
     built = "".join(
-        f"<li><b>{esc(b['name'])}</b><span>{esc(b['text'])}</span></li>" for b in pitch["built_on"]
+        f"<li>{both('b', b['name'])}{both('span', b['text'])}</li>" for b in pitch["built_on"]
     )
 
+    sub = ' class="sub"'
     parts = [
         f"""
 <section class="hero">
   <div class="hero-text">
     <p class="boat">{name}</p>
-    <h1>{esc(pitch.get("headline", cfg.name))}</h1>
-    <p class="lead">{esc(pitch.get("lead", ""))}</p>
+    {both("h1", pitch.get("headline", cfg.name))}
+    {both("p", pitch.get("lead", ""), ' class="lead"')}
   </div>
   {hero_picture(pitch["root"], pitch)}
 </section>""",
-        screenshots(pitch["root"], pitch),
+        screenshots(pitch["root"], pitch, cfg.language),
     ]
     if problems:
-        heading = pitch.get("problems_heading", "The problem")
+        heading = pitch.get("problems_heading") or word("The problem", pitch)
         parts.append(block("problems", heading, f'  <div class="problem-grid">{problems}</div>'))
     if steps:
-        parts.append(block("how", "How it works", f'  <ol class="steps">{steps}</ol>'))
+        parts.append(block("how", word("How it works", pitch), f'  <ol class="steps">{steps}</ol>'))
     if caps:
-        heading = pitch.get("capabilities_heading", f"What {cfg.name} can do")
+        heading = pitch.get("capabilities_heading") or f"What {cfg.name} can do"
+        if pitch.get("bilingual") and isinstance(heading, str):
+            heading = {"sv": f"Det här kan {cfg.name}", "en": heading}
         parts.append(
             block(
                 "caps",
                 heading,
-                '  <p class="sub">The bars show how many of the steps behind each capability'
-                f' are done.</p>\n  <ul class="cap-list">{"".join(caps)}</ul>',
+                f"  {both('p', word(BARS, pitch), sub)}\n"
+                f'  <ul class="cap-list">{"".join(caps)}</ul>',
             )
         )
     if news:
+        told = only_note(
+            pitch, cfg.language, "Nyheterna står på engelska.", "The news is in Swedish."
+        )
+        more = inline(word("All changes", pitch))
         parts.append(
             block(
                 "news",
-                "Latest news",
-                f'  <ol class="news-list">{news}</ol>\n'
-                '  <p class="more"><a href="#changes">All changes</a></p>',
+                word("Latest news", pitch),
+                f'  {told}\n  <ol class="news-list">{news}</ol>\n'
+                f'  <p class="more"><a href="#changes">{more}</a></p>',
             )
         )
     parts.append(measures)
     if built:
-        heading = pitch.get("built_on_heading", "Built on")
+        heading = pitch.get("built_on_heading") or word("Built on", pitch)
         parts.append(block("built", heading, f'  <ul class="built-list">{built}</ul>'))
-    note = esc(pitch.get("note", ""))
+    note = inline(pitch.get("note", ""))
     return f"""
 <div class="pitch">{"".join(parts)}
 <p class="honest">{note}
-<a href="#overview">See the project status in detail</a>.</p>
+<a href="#overview">{inline(word("See the project status in detail", pitch))}</a>.</p>
 </div>"""
 
 

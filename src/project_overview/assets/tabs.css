@@ -1,7 +1,8 @@
 
-.tabs{display:flex;gap:4px;padding:10px 32px;background:#0e2a3b}
-.tabs a{color:#cfe5ee;text-decoration:none;font:600 14px system-ui,sans-serif;
+.tabs{display:flex;gap:4px;padding:10px 32px;background:#d3dfe7}
+.tabs a{color:#0e2a3b;text-decoration:none;font:600 14px Archivo,system-ui,sans-serif;
 padding:6px 14px;border-radius:999px}
 .tabs a[aria-current="page"]{background:#f6f9fa;color:#0e2a3b}
-.tabs a:focus-visible{outline:2px solid #9cc9dc;outline-offset:2px}
+.tabs a:focus-visible{outline:2px solid #c98a00;outline-offset:2px}
 [hidden]{display:none!important}
+@media (prefers-color-scheme:dark){.tabs{background:#2c4555}.tabs a{color:#fff}}

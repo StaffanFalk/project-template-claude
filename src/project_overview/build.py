@@ -1426,7 +1426,7 @@ def build(root: Path, out: Path) -> None:
     releases, gates = read_releases(items)
     images, members = read_stack()
     diagrams = read_mermaid()
-    pitch = overview_pitch.read_pitch(ROOT, {i["id"] for i in items})
+    pitch = overview_pitch.read_pitch(ROOT, {i["id"] for i in items}, CFG.language)
     body = "".join(
         [
             section_summary(items, rows, issues),
@@ -1451,23 +1451,38 @@ def build(root: Path, out: Path) -> None:
     name = esc(CFG.name)
     changelog_js = CHANGELOG_JS.replace("project-overview-seen", f"{CFG.slug}-overview-seen")
     guides = overview_guide.guides(ROOT)
+
+    def tab(title: str) -> str:
+        return overview_pitch.inline(overview_pitch.word(title, pitch))
+
+    about: overview_pitch.Text = f"About {CFG.name}"
+    if pitch["bilingual"]:
+        about = {"sv": f"Om {CFG.name}", "en": about}
+    about_tab = overview_pitch.inline(about)
     guide_tabs = "".join(
-        f'\n<a href="#{g.view}" data-view="{g.view}">{g.title}</a>' for g in guides
+        f'\n<a href="#{g.view}" data-view="{g.view}">{tab(g.title)}</a>' for g in guides
+    )
+    only = overview_pitch.only_note(
+        pitch,
+        CFG.language,
+        "Den här delen finns bara på engelska.",
+        "This part is only in Swedish.",
     )
     guide_views = "\n".join(
-        f'<div id="view-{g.view}" class="view" hidden>{overview_guide.section_guide(ROOT, g)}</div>'
+        f'<div id="view-{g.view}" class="view" hidden>{only}'
+        f"{overview_guide.section_guide(ROOT, g)}</div>"
         for g in guides
     )
     page = f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="{CFG.language}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{name} – project overview</title>{overview_pitch.FONTS}
 <style>{CSS}{TABS_CSS}{overview_pitch.CSS}{overview_guide.CSS}</style></head><body>
-<nav class="tabs" aria-label="View"><a href="#about" data-view="pitch">About {name}</a>
-<a href="#overview" data-view="project">Project status</a>{guide_tabs}</nav>
+<nav class="tabs" aria-label="View"><a href="#about" data-view="pitch">{about_tab}</a>
+<a href="#overview" data-view="project">{tab("Project status")}</a>{guide_tabs}</nav>
 <div id="view-pitch" class="view">
 {overview_pitch.section_pitch(pitch, items, rows, done_items(items), short_date, CFG)}</div>
-<div id="view-project" class="view" hidden>
+<div id="view-project" class="view" hidden>{only}
 <header><h1>{name} – project overview</h1>
 <div class="rev">Generated {date.today().isoformat()} from commit {esc(git_revision())} ·
 project-overview</div></header>

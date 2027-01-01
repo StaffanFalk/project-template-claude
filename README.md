@@ -54,6 +54,7 @@ release notes below say so.
 | `docs/releases.yaml` | yes | releases: summary, goal, acceptance, quality gates, progress |
 | `docs/issues.yaml` | yes | issues with search and filters; open medium/high block a release |
 | `docs/pitch.yaml` | yes | the "About" tab |
+| `docs/pitch.sv.yaml` | no | the "About" tab in Swedish; changed together with `pitch.yaml` |
 | `docs/users-guide.md` | yes | the "Users guide" tab |
 | `docs/developers-guide.md` | – | the "Developers guide" tab |
 | `docs/decisions/*.md` | – | ADR timeline (`0000-*` is the template and is skipped) |
@@ -79,6 +80,14 @@ tab, `guide.py` the guide tabs, `config.py` overview.toml, `assets/` CSS and JS,
 
 ## Release notes
 
+- **0.7.0** (2027-01-01) – the "About" tab can be in Swedish and English: put the second
+  language in `docs/pitch.sv.yaml` (or `pitch.en.yaml`, with `language = "sv"` under
+  `[project]` in `overview.toml` when the project's own language is Swedish). It has the same
+  fields and lists as `docs/pitch.yaml`, without `items` and `path`, and the build stops when
+  a text is missing. On its own the page shows the project's language; a page around it that
+  sets `data-lang` on `<html>`, as the pages at home do, chooses. The "About" tab follows dark
+  mode, and the colours and the typeface are those of Hemliga sidor. Nothing to change in
+  existing projects.
 - **0.6.1** (2026-12-22) – any open task with `waits_for` is marked "Waits for you" and
   shown by the board's "Only what waits for the owner" filter, not only `needs-info` ones:
   a `review` task can wait for a test only the owner can make. From Varealla. Nothing to

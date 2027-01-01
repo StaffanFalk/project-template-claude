@@ -18,6 +18,7 @@ DEFAULT_ROLES = {"user": "User", "developer": "Developer"}
 class Config:
     root: Path
     name: str = "Project"
+    language: str = "en"  # the language of the docs/ files: "en" or "sv"
     repo_url: str = ""  # e.g. https://github.com/owner/repo (links from the guide to files)
     branch: str = "main"
     areas: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_AREAS))
@@ -49,6 +50,7 @@ def load(root: Path) -> Config:
     cfg = Config(
         root=root,
         name=project.get("name", "Project"),
+        language=project.get("language", "en"),
         repo_url=project.get("repo_url", ""),
         branch=project.get("branch", "main"),
         areas=data.get("areas") or dict(DEFAULT_AREAS),
@@ -61,6 +63,8 @@ def load(root: Path) -> Config:
         images=sections.get("images", ""),
         packages=sections.get("packages", ""),
     )
+    if cfg.language not in ("en", "sv"):
+        raise SystemExit("overview.toml: language must be en or sv")
     for table in ("areas", "roles"):
         value = getattr(cfg, table)
         if not isinstance(value, dict) or not all(isinstance(v, str) for v in value.values()):
