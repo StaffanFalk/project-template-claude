@@ -80,6 +80,10 @@ tab, `guide.py` the guide tabs, `config.py` overview.toml, `assets/` CSS and JS,
 
 ## Release notes
 
+- **0.8.0** (2027-01-02) – `docs/pitch.yaml` can have a list of its own, `news` with `date` and
+  `text`, and a `news_heading`. It is shown on the "About" tab instead of the finished items, in
+  both languages when `docs/pitch.sv.yaml` has the same number of entries with a `text` each.
+  From Hemmaserver. Nothing to change in existing projects.
 - **0.7.0** (2027-01-01) – the "About" tab can be in Swedish and English: put the second
   language in `docs/pitch.sv.yaml` (or `pitch.en.yaml`, with `language = "sv"` under
   `[project]` in `overview.toml` when the project's own language is Swedish). It has the same

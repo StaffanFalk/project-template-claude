@@ -15,6 +15,7 @@ from __future__ import annotations
 import html
 from collections import Counter
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 import yaml
@@ -38,6 +39,7 @@ WORDS = {
     "Milestone": "Milstolpe",
     "New": "Nytt",
     "All changes": "Alla ändringar",
+    "All finished tasks": "Alla färdiga uppgifter",
     "Derived": "Beräknas",
     "Wanted": "Önskas",
     "See the project status in detail": "Se projektets läge i detalj",
@@ -54,6 +56,7 @@ TEXTS = (
     "screenshots_heading",
     "problems_heading",
     "capabilities_heading",
+    "news_heading",
     "built_on_heading",
 )
 LISTS = {
@@ -61,6 +64,7 @@ LISTS = {
     "problems": ("title", "text"),
     "steps": ("title", "text"),
     "capabilities": ("title", "text"),
+    "news": ("text",),
     "built_on": ("name", "text"),
 }
 
@@ -76,6 +80,13 @@ def read_pitch(root: Path, item_ids: set[str], language: str = "en") -> dict:
                 raise SystemExit(
                     f"pitch: {cap['title']!r} refers to unknown roadmap id {item_id!r}"
                 )
+    for entry in pitch.get("news") or []:
+        try:
+            entry["date"] = date.fromisoformat(str(entry["date"])).isoformat()
+        except (KeyError, ValueError):
+            raise SystemExit("pitch: each entry in news needs a date, YYYY-MM-DD") from None
+        if not entry.get("text"):
+            raise SystemExit(f"pitch: the news of {entry['date']} has no text")
     add_translation(root, pitch, language)
     return pitch
 
@@ -277,6 +288,13 @@ def section_pitch(
         f'{esc(i.get("summary", i["title"]))}<span class="news-new">{new}</span></span></li>'
         for i in recent[: pitch.get("recent_count", 5)]
     )
+    own_news = pitch.get("news") or []
+    if own_news:  # the project's own list instead of the finished items, newest first
+        news = "".join(
+            f'<li data-done="{n["date"]}"><span class="news-date">{short_date(n["date"])}</span>'
+            f'<span>{inline(n["text"])}<span class="news-new">{new}</span></span></li>'
+            for n in sorted(own_news, key=lambda n: n["date"], reverse=True)
+        )
 
     problems = "".join(
         f'<div class="problem">{both("h3", p["title"])}{both("p", p["text"])}</div>'
@@ -379,14 +397,18 @@ def section_pitch(
             )
         )
     if news:
-        told = only_note(
-            pitch, cfg.language, "Nyheterna står på engelska.", "The news is in Swedish."
+        told = (
+            ""
+            if own_news
+            else only_note(
+                pitch, cfg.language, "Nyheterna står på engelska.", "The news is in Swedish."
+            )
         )
-        more = inline(word("All changes", pitch))
+        more = inline(word("All finished tasks" if own_news else "All changes", pitch))
         parts.append(
             block(
                 "news",
-                word("Latest news", pitch),
+                pitch.get("news_heading") or word("Latest news", pitch),
                 f'  {told}\n  <ol class="news-list">{news}</ol>\n'
                 f'  <p class="more"><a href="#changes">{more}</a></p>',
             )

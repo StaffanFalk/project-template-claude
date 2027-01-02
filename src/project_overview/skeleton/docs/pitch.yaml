@@ -21,6 +21,9 @@
 #   capabilities_heading    default "What {{NAME}} can do"
 #   capabilities            [{title, text, items: [roadmap id, ...]}]
 #   recent_count            how many finished items "Latest news" shows (default 5)
+#   news                    [{date, text}]  a list of your own instead of the finished items,
+#                           all of it shown, newest first
+#   news_heading            default "Latest news"
 #   built_on_heading        default "Built on"
 #   built_on                [{name, text}]  the main technologies
 #   note                    a closing line, e.g. that this is a hobby project

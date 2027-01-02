@@ -322,3 +322,28 @@ def test_pitch_translation_must_be_whole(project: Path) -> None:
     swedish.write_text("headline: Hej\nlead: Mer\nsteps:\n  - {title: Ett, text: Ett}\n")
     with pytest.raises(SystemExit, match="steps has 1 entries, not 0"):
         build.build(project, project / "build/overview.html")
+
+
+def test_pitch_news_of_its_own(project: Path) -> None:
+    pitch = project / "docs/pitch.yaml"
+    pitch.write_text(
+        "headline: Hello\nnews_heading: Changes\nnews:\n"
+        "  - {date: 2026-01-01, text: Older}\n  - {date: 2026-02-03, text: Newer}\n"
+    )
+    swedish = project / "docs/pitch.sv.yaml"
+    swedish.write_text(
+        "headline: Hej\nnews_heading: Ändringar\nnews:\n  - text: Äldre\n  - text: Nyare\n"
+    )
+    build.build(project, project / "build/overview.html")
+    page = (project / "build/overview.html").read_text()
+    assert '<h2 lang="sv">Ändringar</h2><h2 lang="en">Changes</h2>' in page
+    assert '<span lang="sv">Nyare</span><span lang="en">Newer</span>' in page
+    assert page.index(">Newer<") < page.index(">Older<")
+    assert "Nyheterna står på engelska" not in page
+
+    swedish.write_text("headline: Hej\nnews_heading: Ändringar\nnews:\n  - text: Äldre\n")
+    with pytest.raises(SystemExit, match="news has 1 entries, not 2"):
+        build.build(project, project / "build/overview.html")
+    pitch.write_text("headline: Hello\nnews:\n  - {date: soon, text: Newer}\n")
+    with pytest.raises(SystemExit, match="needs a date"):
+        build.build(project, project / "build/overview.html")
